@@ -3,68 +3,211 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <meta
       name="description"
       content="Play virtual drums in real time with your hands and webcam."
     />
+
     <title>AirDrums — Real-time Computer Vision Drums</title>
   </head>
+
   <body>
     <main class="app-shell">
+
       <section class="hero">
         <div>
           <p class="eyebrow">REAL-TIME COMPUTER VISION</p>
+
           <h1>AirDrums</h1>
-          <p class="tagline">Your hands are the drumsticks.</p>
+
+          <p class="tagline">
+            Your hands are the drumsticks.
+          </p>
         </div>
 
         <div class="stats" aria-label="Game stats">
+
           <div class="stat">
-            <span id="hitCount">0</span>
-            <small>HITS</small>
+            <span id="scoreValue">0</span>
+            <small id="scoreLabel">HITS</small>
           </div>
+
           <div class="stat">
             <span id="comboCount">0</span>
             <small>COMBO</small>
           </div>
+
+          <div id="timeStat" class="stat hidden">
+            <span id="timeValue">30</span>
+            <small>TIME</small>
+          </div>
+
         </div>
       </section>
+
 
       <section class="stage-card">
+
         <div id="stage" class="stage">
-          <video id="webcam" autoplay playsinline muted></video>
+
+          <video
+            id="webcam"
+            autoplay
+            playsinline
+            muted
+          ></video>
+
           <canvas id="overlay"></canvas>
 
-          <div id="emptyState" class="empty-state">
-            <div class="empty-icon">🥁</div>
-            <h2>Ready to play?</h2>
-            <p>
-              Start the camera, raise your fingertips above a pad, then strike
-              downward through it.
+
+          <!-- Beat Rush messages -->
+          <div
+            id="gameMessage"
+            class="game-message"
+            aria-live="polite"
+          ></div>
+
+
+          <!-- Start / mode screen -->
+          <div
+            id="emptyState"
+            class="empty-state"
+          >
+
+            <div class="empty-icon">
+              🥁
+            </div>
+
+            <h2>
+              Choose your mode
+            </h2>
+
+
+            <div
+              class="mode-picker"
+              aria-label="Game mode"
+            >
+
+              <button
+                id="freestyleBtn"
+                class="mode-btn selected"
+                type="button"
+                aria-pressed="true"
+              >
+
+                <strong>
+                  🥁 Freestyle
+                </strong>
+
+                <span>
+                  Play anything you want
+                </span>
+
+              </button>
+
+
+              <button
+                id="beatRushBtn"
+                class="mode-btn"
+                type="button"
+                aria-pressed="false"
+              >
+
+                <strong>
+                  ⚡ Beat Rush
+                </strong>
+
+                <span>
+                  Hit the glowing target
+                </span>
+
+              </button>
+
+            </div>
+
+
+            <p
+              id="modeDescription"
+              class="mode-description"
+            >
+
+              No rules. Just move,
+              hit the pads,
+              and build a combo.
+
             </p>
+
           </div>
 
-          <div id="loadingBadge" class="loading-badge hidden" role="status">
+
+          <div
+            id="loadingBadge"
+            class="loading-badge hidden"
+            role="status"
+          >
+
             Loading hand tracker…
+
           </div>
+
         </div>
+
 
         <div class="pad-key">
-          <span><kbd>A</kbd> Kick</span>
-          <span><kbd>S</kbd> Snare</span>
-          <span><kbd>D</kbd> Tom</span>
-          <span><kbd>F</kbd> Hi-hat</span>
+
+          <span>
+            <kbd>A</kbd>
+            Kick
+          </span>
+
+          <span>
+            <kbd>S</kbd>
+            Snare
+          </span>
+
+          <span>
+            <kbd>D</kbd>
+            Tom
+          </span>
+
+          <span>
+            <kbd>F</kbd>
+            Hi-hat
+          </span>
+
         </div>
+
       </section>
 
+
       <section class="controls">
-        <button id="startBtn" class="primary-btn" type="button">Start camera</button>
-        <button id="stopBtn" class="secondary-btn" type="button" disabled>
+
+        <button
+          id="startBtn"
+          class="primary-btn"
+          type="button"
+        >
+          Start camera
+        </button>
+
+
+        <button
+          id="stopBtn"
+          class="secondary-btn"
+          type="button"
+          disabled
+        >
           Stop
         </button>
 
+
         <label class="sensitivity-control">
-          <span>Sensitivity</span>
+
+          <span>
+            Sensitivity
+          </span>
+
           <input
             id="sensitivity"
             type="range"
@@ -73,39 +216,103 @@
             value="0.90"
             step="0.05"
           />
+
         </label>
+
 
         <label class="check-control">
-          <input id="showHands" type="checkbox" checked />
-          <span>Show tracking</span>
+
+          <input
+            id="showHands"
+            type="checkbox"
+            checked
+          />
+
+          <span>
+            Show tracking
+          </span>
+
         </label>
+
       </section>
 
-      <p id="status" class="status" aria-live="polite">
-        Camera is off. You can test sounds with A, S, D and F.
+
+      <p
+        id="status"
+        class="status"
+        aria-live="polite"
+      >
+
+        Camera is off.
+        Choose a mode,
+        then start the camera.
+
       </p>
+
 
       <section class="how-it-works">
+
         <div>
-          <strong>1. Track</strong>
-          <span>MediaPipe finds 21 landmarks on each hand.</span>
+
+          <strong>
+            1. Track
+          </strong>
+
+          <span>
+            MediaPipe finds 21 landmarks
+            on each hand.
+          </span>
+
         </div>
+
+
         <div>
-          <strong>2. Detect</strong>
-          <span>AirDrums measures fingertip movement and pad crossings.</span>
+
+          <strong>
+            2. Detect
+          </strong>
+
+          <span>
+            AirDrums measures fingertip
+            movement and pad crossings.
+          </span>
+
         </div>
+
+
         <div>
-          <strong>3. Play</strong>
-          <span>Web Audio generates the drum sound instantly.</span>
+
+          <strong>
+            3. Play
+          </strong>
+
+          <span>
+            Web Audio generates the
+            drum sound instantly.
+          </span>
+
         </div>
+
       </section>
 
+
       <p class="privacy-note">
-        Camera frames are processed on your device. AirDrums does not upload or
-        record your video.
+
+        Camera frames are processed
+        on your device.
+
+        AirDrums does not upload
+        or record your video.
+
       </p>
+
     </main>
 
-    <script type="module" src="/src/main.js"></script>
+
+    <script
+      type="module"
+      src="/src/main.js"
+    ></script>
+
   </body>
 </html>

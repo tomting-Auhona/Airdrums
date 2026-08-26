@@ -801,7 +801,257 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+/* =========================
+   GAME MODE PICKER
+========================= */
 
+.mode-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  width: min(560px, 90vw);
+  margin: 22px auto 16px;
+}
+
+.mode-btn {
+  min-height: 110px;
+
+  padding: 18px 20px;
+
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 18px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.025)
+    );
+
+  color: #f8fafc;
+
+  cursor: pointer;
+
+  text-align: left;
+
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.mode-btn strong {
+  display: block;
+
+  margin-bottom: 8px;
+
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.mode-btn span {
+  display: block;
+
+  color: #969fb2;
+
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.mode-btn:hover {
+  transform: translateY(-3px);
+
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.mode-btn.selected {
+  border-color: rgba(248, 113, 113, 0.8);
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(239, 68, 68, 0.24),
+      rgba(168, 85, 247, 0.12)
+    );
+
+  box-shadow:
+    0 0 30px rgba(239, 68, 68, 0.15),
+    inset 0 0 25px rgba(255, 255, 255, 0.025);
+}
+
+.mode-btn.selected strong {
+  color: #ffffff;
+}
+
+.mode-btn.selected span {
+  color: #d4d8e2;
+}
+
+.mode-description {
+  min-height: 48px;
+
+  max-width: 500px !important;
+
+  color: #9ea6b7 !important;
+}
+
+
+/* =========================
+   BEAT RUSH MESSAGE
+========================= */
+
+.game-message {
+  position: absolute;
+
+  z-index: 5;
+
+  left: 50%;
+  top: 13%;
+
+  transform: translateX(-50%);
+
+  pointer-events: none;
+
+  opacity: 0;
+
+  padding: 10px 18px;
+
+  border-radius: 999px;
+
+  font-size: clamp(1rem, 3vw, 1.55rem);
+
+  font-weight: 950;
+
+  letter-spacing: 0.04em;
+
+  text-align: center;
+
+  background: rgba(5, 6, 10, 0.68);
+
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  backdrop-filter: blur(10px);
+}
+
+.game-message.show {
+  animation: gameMessagePop 0.55s ease;
+}
+
+.game-message.perfect {
+  color: #fef08a;
+
+  text-shadow:
+    0 0 18px rgba(250, 204, 21, 0.85);
+}
+
+.game-message.good {
+  color: #86efac;
+
+  text-shadow:
+    0 0 18px rgba(34, 197, 94, 0.65);
+}
+
+.game-message.miss {
+  color: #fca5a5;
+
+  text-shadow:
+    0 0 18px rgba(239, 68, 68, 0.7);
+}
+
+.game-message.ready {
+  color: #ffffff;
+
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.5);
+}
+
+
+/* =========================
+   GAME STAT EFFECTS
+========================= */
+
+.stat.hot {
+  border-color: rgba(239, 68, 68, 0.65);
+
+  box-shadow:
+    0 0 30px rgba(239, 68, 68, 0.18);
+}
+
+.stat.combo-pop {
+  animation: comboPop 0.28s ease;
+}
+
+
+/* =========================
+   ANIMATIONS
+========================= */
+
+@keyframes gameMessagePop {
+  0% {
+    opacity: 0;
+    transform:
+      translateX(-50%)
+      scale(0.72);
+  }
+
+  20% {
+    opacity: 1;
+    transform:
+      translateX(-50%)
+      scale(1.12);
+  }
+
+  72% {
+    opacity: 1;
+    transform:
+      translateX(-50%)
+      scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translateX(-50%)
+      scale(0.94);
+  }
+}
+
+@keyframes comboPop {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+
+/* =========================
+   MODE PICKER MOBILE
+========================= */
+
+@media (max-width: 560px) {
+  .mode-picker {
+    grid-template-columns: 1fr;
+
+    width: min(360px, 92vw);
+  }
+
+  .mode-btn {
+    min-height: 88px;
+  }
+
+  .game-message {
+    top: 9%;
+  }
+}
 /* =========================
    SMALL PHONES
 ========================= */
