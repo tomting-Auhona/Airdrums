@@ -6,7 +6,7 @@
 
     <meta
       name="description"
-      content="Play virtual drums in real time with your hands and webcam."
+      content="Play virtual drums in real time with your hands, webcam and music."
     />
 
     <title>AirDrums — Real-time Computer Vision Drums</title>
@@ -61,7 +61,6 @@
           <canvas id="overlay"></canvas>
 
 
-          <!-- Beat Rush messages -->
           <div
             id="gameMessage"
             class="game-message"
@@ -69,7 +68,6 @@
           ></div>
 
 
-          <!-- Start / mode screen -->
           <div
             id="emptyState"
             class="empty-state"
@@ -101,7 +99,7 @@
                 </strong>
 
                 <span>
-                  Play anything you want
+                  Jam over a song with no rules
                 </span>
 
               </button>
@@ -119,7 +117,7 @@
                 </strong>
 
                 <span>
-                  Hit the glowing target
+                  Hit glowing drums in time
                 </span>
 
               </button>
@@ -131,11 +129,9 @@
               id="modeDescription"
               class="mode-description"
             >
-
-              No rules. Just move,
-              hit the pads,
-              and build a combo.
-
+              Play freely. Pick a song,
+              choose a drum kit,
+              and jam over it.
             </p>
 
           </div>
@@ -146,9 +142,7 @@
             class="loading-badge hidden"
             role="status"
           >
-
             Loading hand tracker…
-
           </div>
 
         </div>
@@ -219,16 +213,35 @@
 
         </label>
 
+
         <label class="kit-control">
-          <span>Drum kit</span>
+
+          <span>
+            Drum kit
+          </span>
 
           <select id="kitSelect">
-            <option value="classic">🥁 Classic</option>
-            <option value="rock">🎸 Rock</option>
-            <option value="electronic">⚡ Electronic</option>
-            <option value="lofi">🌙 Lo-Fi</option>
+
+            <option value="classic">
+              🥁 Classic
+            </option>
+
+            <option value="rock">
+              🎸 Rock
+            </option>
+
+            <option value="electronic">
+              ⚡ Electronic
+            </option>
+
+            <option value="lofi">
+              🌙 Lo-Fi
+            </option>
+
           </select>
+
         </label>
+
 
         <label class="check-control">
 
@@ -247,23 +260,151 @@
       </section>
 
 
+      <section class="music-card">
+
+        <div class="music-card-head">
+
+          <div>
+            <p class="music-eyebrow">
+              MUSIC
+            </p>
+
+            <h2>
+              Choose a song
+            </h2>
+          </div>
+
+
+          <label class="song-select-control">
+
+            <span>
+              Song
+            </span>
+
+            <select id="songSelect">
+
+              <option value="none">
+                No music
+              </option>
+
+
+              <optgroup label="Built-in — YouTube">
+
+                <option value="apt">
+                  APT. — ROSÉ & Bruno Mars
+                </option>
+
+                <option value="birds">
+                  BIRDS OF A FEATHER — Billie Eilish
+                </option>
+
+                <option value="blinding">
+                  Blinding Lights — The Weeknd
+                </option>
+
+                <option value="everybody">
+                  Everybody Wants To Rule The World — Tears For Fears
+                </option>
+
+              </optgroup>
+
+
+              <option value="local">
+                My own song…
+              </option>
+
+            </select>
+
+          </label>
+
+        </div>
+
+
+        <div
+          id="youtubeWrap"
+          class="youtube-wrap hidden"
+        >
+
+          <div id="youtubePlayer"></div>
+
+          <p class="music-note">
+            Built-in songs play through
+            the visible YouTube player.
+          </p>
+
+        </div>
+
+
+        <div
+          id="localSongControls"
+          class="local-song-controls hidden"
+        >
+
+          <label class="file-control">
+
+            <span>
+              Audio file
+            </span>
+
+            <input
+              id="localSongInput"
+              type="file"
+              accept="audio/*"
+            />
+
+          </label>
+
+
+          <label class="bpm-control">
+
+            <span>
+              BPM
+            </span>
+
+            <input
+              id="localBpm"
+              type="number"
+              min="60"
+              max="220"
+              value="120"
+            />
+
+          </label>
+
+
+          <audio
+            id="localAudio"
+            controls
+          ></audio>
+
+        </div>
+
+
+        <p
+          id="songStatus"
+          class="song-status"
+          aria-live="polite"
+        >
+          No backing song selected.
+        </p>
+
+      </section>
+
+
       <p
         id="status"
         class="status"
         aria-live="polite"
       >
-
         Camera is off.
         Choose a mode,
-        then start the camera.
-
+        drum kit and song.
       </p>
 
 
       <section class="how-it-works">
 
         <div>
-
           <strong>
             1. Track
           </strong>
@@ -272,12 +413,10 @@
             MediaPipe finds 21 landmarks
             on each hand.
           </span>
-
         </div>
 
 
         <div>
-
           <strong>
             2. Detect
           </strong>
@@ -286,34 +425,27 @@
             AirDrums measures fingertip
             movement and pad crossings.
           </span>
-
         </div>
 
 
         <div>
-
           <strong>
             3. Play
           </strong>
 
           <span>
-            Web Audio generates the
-            drum sound instantly.
+            Web Audio generates drum sounds
+            while music plays alongside them.
           </span>
-
         </div>
 
       </section>
 
 
       <p class="privacy-note">
-
-        Camera frames are processed
-        on your device.
-
-        AirDrums does not upload
-        or record your video.
-
+        Camera frames are processed on your device.
+        AirDrums does not upload or record your video.
+        Local song files also stay on your device.
       </p>
 
     </main>

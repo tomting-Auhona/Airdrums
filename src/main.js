@@ -1,160 +1,376 @@
-import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
+import {
+  FilesetResolver,
+  HandLandmarker
+} from "@mediapipe/tasks-vision";
+
 import "./style.css";
+
 
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
 const WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm";
 
-const $ = (selector) => document.querySelector(selector);
 
-const video = $("#webcam");
-const canvas = $("#overlay");
-const ctx = canvas.getContext("2d");
-
-const emptyState = $("#emptyState");
-const loadingBadge = $("#loadingBadge");
-
-const startBtn = $("#startBtn");
-const stopBtn = $("#stopBtn");
-
-const statusEl = $("#status");
-const sensitivityEl = $("#sensitivity");
-const showHandsEl = $("#showHands");
-const kitSelect = $("#kitSelect");
-
-const scoreValueEl = $("#scoreValue");
-const scoreLabelEl = $("#scoreLabel");
-const comboCountEl = $("#comboCount");
-
-const timeStatEl = $("#timeStat");
-const timeValueEl = $("#timeValue");
-
-const freestyleBtn = $("#freestyleBtn");
-const beatRushBtn = $("#beatRushBtn");
-
-const modeDescriptionEl = $("#modeDescription");
-const gameMessageEl = $("#gameMessage");
+const $ =
+  (selector) =>
+    document.querySelector(selector);
 
 
-let handLandmarker = null;
-let stream = null;
-let animationId = null;
+const video =
+  $("#webcam");
 
-let isRunning = false;
-let lastVideoTime = -1;
+const canvas =
+  $("#overlay");
 
-
-let audioContext = null;
-let noiseBuffer = null;
-
-let selectedKit =
-  kitSelect?.value || "classic";
+const ctx =
+  canvas.getContext("2d");
 
 
-let gameMode = "freestyle";
+const emptyState =
+  $("#emptyState");
 
-let totalHits = 0;
-let score = 0;
-let combo = 0;
-let lastHitAt = 0;
-let misses = 0;
+const loadingBadge =
+  $("#loadingBadge");
 
+const startBtn =
+  $("#startBtn");
 
-let countdownActive = false;
-let countdownEndAt = 0;
-let lastCountdownNumber = null;
+const stopBtn =
+  $("#stopBtn");
 
+const statusEl =
+  $("#status");
 
-let beatRushActive = false;
-let gameEndsAt = 0;
+const sensitivityEl =
+  $("#sensitivity");
 
-let targetPad = null;
-let targetStartedAt = 0;
-let targetExpiresAt = 0;
+const showHandsEl =
+  $("#showHands");
 
-
-let beatIntervalMs = 600;
-let nextBeatAt = 0;
-
-let beatStep = 0;
-let chartStep = 0;
+const kitSelect =
+  $("#kitSelect");
 
 
-const GAME_TIME = 30_000;
+const songSelect =
+  $("#songSelect");
 
-const TARGET_EVERY_BEATS = 2;
+const youtubeWrap =
+  $("#youtubeWrap");
 
+const youtubePlayerHost =
+  $("#youtubePlayer");
+
+const localSongControls =
+  $("#localSongControls");
+
+const localSongInput =
+  $("#localSongInput");
+
+const localBpmInput =
+  $("#localBpm");
+
+const localAudio =
+  $("#localAudio");
+
+const songStatusEl =
+  $("#songStatus");
+
+
+const scoreValueEl =
+  $("#scoreValue");
+
+const scoreLabelEl =
+  $("#scoreLabel");
+
+const comboCountEl =
+  $("#comboCount");
+
+const timeStatEl =
+  $("#timeStat");
+
+const timeValueEl =
+  $("#timeValue");
+
+const freestyleBtn =
+  $("#freestyleBtn");
+
+const beatRushBtn =
+  $("#beatRushBtn");
+
+const modeDescriptionEl =
+  $("#modeDescription");
+
+const gameMessageEl =
+  $("#gameMessage");
+
+
+/* =========================
+   SONG LIBRARY
+========================= */
+
+const SONGS = {
+
+  none: {
+    title: "No music",
+    source: "none",
+    bpm: 120,
+    beatOffset: 0
+  },
+
+
+  apt: {
+    title: "APT.",
+    artist:
+      "ROSÉ & Bruno Mars",
+
+    source:
+      "youtube",
+
+    videoId:
+      "ekr2nIex040",
+
+    bpm:
+      149,
+
+    beatOffset:
+      0
+  },
+
+
+  birds: {
+    title:
+      "BIRDS OF A FEATHER",
+
+    artist:
+      "Billie Eilish",
+
+    source:
+      "youtube",
+
+    videoId:
+      "d5gf9dXbPi0",
+
+    bpm:
+      105,
+
+    beatOffset:
+      0
+  },
+
+
+  blinding: {
+    title:
+      "Blinding Lights",
+
+    artist:
+      "The Weeknd",
+
+    source:
+      "youtube",
+
+    videoId:
+      "fHI8X4OXluQ",
+
+    bpm:
+      171,
+
+    beatOffset:
+      0
+  },
+
+
+  everybody: {
+    title:
+      "Everybody Wants To Rule The World",
+
+    artist:
+      "Tears For Fears",
+
+    source:
+      "youtube",
+
+    videoId:
+      "znDgBy2mHbc",
+
+    bpm:
+      112,
+
+    beatOffset:
+      0
+  },
+
+
+  local: {
+    title:
+      "My own song",
+
+    source:
+      "local",
+
+    bpm:
+      120,
+
+    beatOffset:
+      0
+  }
+
+};
+
+
+/* =========================
+   DRUM KITS
+========================= */
 
 const KIT_LABELS = {
-  classic: "Classic",
-  rock: "Rock",
-  electronic: "Electronic",
-  lofi: "Lo-Fi"
+
+  classic:
+    "Classic",
+
+  rock:
+    "Rock",
+
+  electronic:
+    "Electronic",
+
+  lofi:
+    "Lo-Fi"
+
 };
 
 
 const KIT_BPM = {
-  classic: 100,
-  rock: 112,
-  electronic: 124,
-  lofi: 86
+
+  classic:
+    100,
+
+  rock:
+    112,
+
+  electronic:
+    124,
+
+  lofi:
+    86
+
 };
 
 
-const TARGET_PATTERNS = {
+/* =========================
+   STATE
+========================= */
 
-  classic: [
-    "kick",
-    "hihat",
-    "snare",
-    "hihat",
+let handLandmarker =
+  null;
 
-    "kick",
-    "tom",
-    "snare",
-    "hihat"
-  ],
+let stream =
+  null;
 
+let animationId =
+  null;
 
-  rock: [
-    "kick",
-    "snare",
-    "kick",
-    "tom",
+let isRunning =
+  false;
 
-    "kick",
-    "snare",
-    "tom",
-    "hihat"
-  ],
+let lastVideoTime =
+  -1;
 
 
-  electronic: [
-    "kick",
-    "hihat",
-    "snare",
-    "hihat",
+let audioContext =
+  null;
 
-    "kick",
-    "tom",
-    "snare",
-    "hihat"
-  ],
+let noiseBuffer =
+  null;
 
 
-  lofi: [
-    "kick",
-    "snare",
-    "hihat",
-    "tom",
+let selectedKit =
+  kitSelect?.value ||
+  "classic";
 
-    "kick",
-    "hihat",
-    "snare",
-    "tom"
-  ]
-};
+
+let selectedSongKey =
+  songSelect?.value ||
+  "none";
+
+
+let localObjectUrl =
+  null;
+
+
+let youtubeApiPromise =
+  null;
+
+let youtubePlayer =
+  null;
+
+let youtubeReady =
+  false;
+
+
+let gameMode =
+  "freestyle";
+
+
+let totalHits =
+  0;
+
+let score =
+  0;
+
+let combo =
+  0;
+
+let lastHitAt =
+  0;
+
+let misses =
+  0;
+
+
+let countdownActive =
+  false;
+
+let countdownEndAt =
+  0;
+
+let lastCountdownNumber =
+  null;
+
+
+let beatRushActive =
+  false;
+
+let gameEndsAt =
+  0;
+
+
+let targetPad =
+  null;
+
+let targetStartedAt =
+  0;
+
+let targetExpiresAt =
+  0;
+
+
+let lastMusicSlot =
+  null;
+
+let fallbackBeatStartAt =
+  0;
+
+let fallbackLastSlot =
+  null;
+
+
+const GAME_TIME =
+  30_000;
+
+
+const TARGET_EVERY_BEATS =
+  2;
 
 
 const pads = [
@@ -221,19 +437,50 @@ const pads = [
 ];
 
 
+const targetPattern = [
+
+  "kick",
+  "hihat",
+  "snare",
+  "hihat",
+
+  "kick",
+  "tom",
+  "snare",
+  "hihat"
+
+];
+
+
 const handState =
   new Map();
 
 
+/* =========================
+   BASIC UI
+========================= */
+
 function setStatus(message) {
+
   statusEl.textContent =
+    message;
+}
+
+
+function setSongStatus(message) {
+
+  songStatusEl.textContent =
     message;
 }
 
 
 function setMode(mode) {
 
-  if (isRunning) return;
+  if (
+    isRunning
+  ) {
+    return;
+  }
 
 
   gameMode =
@@ -241,31 +488,38 @@ function setMode(mode) {
 
 
   const freestyle =
-    mode === "freestyle";
+    mode ===
+    "freestyle";
 
 
-  freestyleBtn.classList.toggle(
-    "selected",
-    freestyle
-  );
+  freestyleBtn
+    .classList
+    .toggle(
+      "selected",
+      freestyle
+    );
 
 
-  beatRushBtn.classList.toggle(
-    "selected",
-    !freestyle
-  );
+  beatRushBtn
+    .classList
+    .toggle(
+      "selected",
+      !freestyle
+    );
 
 
-  freestyleBtn.setAttribute(
-    "aria-pressed",
-    String(freestyle)
-  );
+  freestyleBtn
+    .setAttribute(
+      "aria-pressed",
+      String(freestyle)
+    );
 
 
-  beatRushBtn.setAttribute(
-    "aria-pressed",
-    String(!freestyle)
-  );
+  beatRushBtn
+    .setAttribute(
+      "aria-pressed",
+      String(!freestyle)
+    );
 
 
   scoreValueEl.textContent =
@@ -279,19 +533,23 @@ function setMode(mode) {
   clearGameMessage();
 
 
-  if (freestyle) {
+  if (
+    freestyle
+  ) {
 
     modeDescriptionEl.textContent =
-      "No rules. Just move, hit the pads, and build a combo.";
+      "Play freely. Pick a song, choose a drum kit, and jam over it.";
 
 
     scoreLabelEl.textContent =
       "HITS";
 
 
-    timeStatEl.classList.add(
-      "hidden"
-    );
+    timeStatEl
+      .classList
+      .add(
+        "hidden"
+      );
 
 
     startBtn.textContent =
@@ -300,7 +558,7 @@ function setMode(mode) {
   } else {
 
     modeDescriptionEl.textContent =
-      "Hit the glowing drums in time with the backing groove for 30 seconds.";
+      "Play for 30 seconds. Targets follow the selected song's beat as closely as the browser allows.";
 
 
     scoreLabelEl.textContent =
@@ -311,9 +569,11 @@ function setMode(mode) {
       "30";
 
 
-    timeStatEl.classList.remove(
-      "hidden"
-    );
+    timeStatEl
+      .classList
+      .remove(
+        "hidden"
+      );
 
 
     startBtn.textContent =
@@ -324,12 +584,20 @@ function setMode(mode) {
 
 function resetStats() {
 
-  totalHits = 0;
-  score = 0;
-  combo = 0;
+  totalHits =
+    0;
 
-  lastHitAt = 0;
-  misses = 0;
+  score =
+    0;
+
+  combo =
+    0;
+
+  lastHitAt =
+    0;
+
+  misses =
+    0;
 
 
   scoreValueEl.textContent =
@@ -378,9 +646,11 @@ function showGameMessage(
   void gameMessageEl.offsetWidth;
 
 
-  gameMessageEl.classList.add(
-    "show"
-  );
+  gameMessageEl
+    .classList
+    .add(
+      "show"
+    );
 }
 
 
@@ -398,12 +668,17 @@ function clearGameMessage() {
 function popCombo() {
 
   const stat =
-    comboCountEl.closest(
-      ".stat"
-    );
+    comboCountEl
+      .closest(
+        ".stat"
+      );
 
 
-  if (!stat) return;
+  if (
+    !stat
+  ) {
+    return;
+  }
 
 
   stat.classList.remove(
@@ -447,19 +722,24 @@ function syncCanvas() {
 }
 
 
-
 /* =========================
    MEDIAPIPE
 ========================= */
 
 async function ensureTracker() {
 
-  if (handLandmarker) return;
+  if (
+    handLandmarker
+  ) {
+    return;
+  }
 
 
-  loadingBadge.classList.remove(
-    "hidden"
-  );
+  loadingBadge
+    .classList
+    .remove(
+      "hidden"
+    );
 
 
   setStatus(
@@ -468,9 +748,10 @@ async function ensureTracker() {
 
 
   const vision =
-    await FilesetResolver.forVisionTasks(
-      WASM_URL
-    );
+    await FilesetResolver
+      .forVisionTasks(
+        WASM_URL
+      );
 
 
   const options = {
@@ -496,24 +777,25 @@ async function ensureTracker() {
   try {
 
     handLandmarker =
-      await HandLandmarker.createFromOptions(
-        vision,
-        {
+      await HandLandmarker
+        .createFromOptions(
+          vision,
+          {
 
-          ...options,
+            ...options,
 
-          baseOptions: {
+            baseOptions: {
 
-            modelAssetPath:
-              MODEL_URL,
+              modelAssetPath:
+                MODEL_URL,
 
-            delegate:
-              "GPU"
+              delegate:
+                "GPU"
+
+            }
 
           }
-
-        }
-      );
+        );
 
   } catch (error) {
 
@@ -524,38 +806,42 @@ async function ensureTracker() {
 
 
     handLandmarker =
-      await HandLandmarker.createFromOptions(
-        vision,
-        {
+      await HandLandmarker
+        .createFromOptions(
+          vision,
+          {
 
-          ...options,
+            ...options,
 
-          baseOptions: {
+            baseOptions: {
 
-            modelAssetPath:
-              MODEL_URL
+              modelAssetPath:
+                MODEL_URL
+
+            }
 
           }
-
-        }
-      );
+        );
   }
 
 
-  loadingBadge.classList.add(
-    "hidden"
-  );
+  loadingBadge
+    .classList
+    .add(
+      "hidden"
+    );
 }
 
 
-
 /* =========================
-   AUDIO
+   AUDIO ENGINE
 ========================= */
 
 function ensureAudio() {
 
-  if (!audioContext) {
+  if (
+    !audioContext
+  ) {
 
     const AudioContextClass =
       window.AudioContext ||
@@ -574,17 +860,19 @@ function ensureAudio() {
 
 
     noiseBuffer =
-      audioContext.createBuffer(
-        1,
-        frames,
-        audioContext.sampleRate
-      );
+      audioContext
+        .createBuffer(
+          1,
+          frames,
+          audioContext.sampleRate
+        );
 
 
     const data =
-      noiseBuffer.getChannelData(
-        0
-      );
+      noiseBuffer
+        .getChannelData(
+          0
+        );
 
 
     for (
@@ -594,7 +882,9 @@ function ensureAudio() {
     ) {
 
       data[i] =
-        Math.random() * 2 - 1;
+        Math.random() *
+        2 -
+        1;
     }
   }
 
@@ -616,32 +906,38 @@ function fade(
   duration
 ) {
 
-  gain.gain.cancelScheduledValues(
-    now
-  );
+  gain.gain
+    .cancelScheduledValues(
+      now
+    );
 
 
-  gain.gain.setValueAtTime(
-    0.0001,
-    now
-  );
+  gain.gain
+    .setValueAtTime(
+      0.0001,
+      now
+    );
 
 
-  gain.gain.exponentialRampToValueAtTime(
-    Math.max(
-      0.0002,
-      peak
-    ),
+  gain.gain
+    .exponentialRampToValueAtTime(
+      Math.max(
+        0.0002,
+        peak
+      ),
 
-    now + 0.006
-  );
+      now +
+      0.006
+    );
 
 
-  gain.gain.exponentialRampToValueAtTime(
-    0.0001,
+  gain.gain
+    .exponentialRampToValueAtTime(
+      0.0001,
 
-    now + duration
-  );
+      now +
+      duration
+    );
 }
 
 
@@ -661,29 +957,34 @@ function tone(
 
 
   const osc =
-    audioContext.createOscillator();
+    audioContext
+      .createOscillator();
 
 
   const gain =
-    audioContext.createGain();
+    audioContext
+      .createGain();
 
 
   osc.type =
     type;
 
 
-  osc.frequency.setValueAtTime(
-    startHz,
-    now
-  );
+  osc.frequency
+    .setValueAtTime(
+      startHz,
+      now
+    );
 
 
-  osc.frequency.exponentialRampToValueAtTime(
-    endHz,
+  osc.frequency
+    .exponentialRampToValueAtTime(
+      endHz,
 
-    now +
-    duration * 0.75
-  );
+      now +
+      duration *
+      0.75
+    );
 
 
   fade(
@@ -701,7 +1002,9 @@ function tone(
     );
 
 
-  osc.start(now);
+  osc.start(
+    now
+  );
 
 
   osc.stop(
@@ -727,15 +1030,18 @@ function noiseHit(
 
 
   const source =
-    audioContext.createBufferSource();
+    audioContext
+      .createBufferSource();
 
 
   const filter =
-    audioContext.createBiquadFilter();
+    audioContext
+      .createBiquadFilter();
 
 
   const gain =
-    audioContext.createGain();
+    audioContext
+      .createGain();
 
 
   source.buffer =
@@ -766,7 +1072,9 @@ function noiseHit(
     );
 
 
-  source.start(now);
+  source.start(
+    now
+  );
 
 
   source.stop(
@@ -777,108 +1085,8 @@ function noiseHit(
 }
 
 
-
 /* =========================
-   BACKING MUSIC
-========================= */
-
-function backingTone(
-  frequency,
-  duration,
-  peak,
-  type = "triangle",
-  filterHz = 1200
-) {
-
-  ensureAudio();
-
-
-  const now =
-    audioContext.currentTime;
-
-
-  const osc =
-    audioContext.createOscillator();
-
-
-  const filter =
-    audioContext.createBiquadFilter();
-
-
-  const gain =
-    audioContext.createGain();
-
-
-  osc.type =
-    type;
-
-
-  osc.frequency.value =
-    frequency;
-
-
-  filter.type =
-    "lowpass";
-
-
-  filter.frequency.value =
-    filterHz;
-
-
-  fade(
-    gain,
-    now,
-    peak,
-    duration
-  );
-
-
-  osc
-    .connect(filter)
-    .connect(gain)
-    .connect(
-      audioContext.destination
-    );
-
-
-  osc.start(now);
-
-
-  osc.stop(
-    now +
-    duration +
-    0.03
-  );
-}
-
-
-function backingChord(
-  frequencies,
-  duration,
-  peak,
-  type = "triangle",
-  filterHz = 1400
-) {
-
-  for (
-    const frequency
-    of frequencies
-  ) {
-
-    backingTone(
-      frequency,
-      duration,
-      peak / frequencies.length,
-      type,
-      filterHz
-    );
-  }
-}
-
-
-
-/* =========================
-   DRUM KITS
+   DRUM KIT SOUNDS
 ========================= */
 
 const drumKits = {
@@ -1083,12 +1291,15 @@ const drumKits = {
         0.18,
         0.09
       )
+
   }
 
 };
 
 
-function playDrum(padId) {
+function playDrum(
+  padId
+) {
 
   const kit =
     drumKits[selectedKit] ||
@@ -1099,194 +1310,482 @@ function playDrum(padId) {
 }
 
 
-
 /* =========================
-   KIT BACKING GROOVES
+   YOUTUBE MUSIC
 ========================= */
 
-function playBackingBeat(step) {
-
-  const phase =
-    step % 4;
-
-
-  /* CLASSIC */
+function loadYouTubeAPI() {
 
   if (
-    selectedKit ===
-    "classic"
+    window.YT?.Player
   ) {
 
-    if (
-      phase === 0
-    ) {
-
-      backingChord(
-        [
-          110,
-          164.81,
-          220
-        ],
-
-        0.28,
-        0.07,
-        "triangle",
-        1100
-      );
-    }
-
-
-    if (
-      phase === 2
-    ) {
-
-      backingTone(
-        98,
-        0.2,
-        0.05,
-        "triangle",
-        900
-      );
-    }
-
-
-    return;
+    return Promise.resolve();
   }
 
 
-
-  /* ROCK */
-
   if (
-    selectedKit ===
-    "rock"
+    youtubeApiPromise
   ) {
 
-    const bassNotes = [
-      82.41,
-      82.41,
-      98,
-      73.42
-    ];
+    return youtubeApiPromise;
+  }
 
 
-    backingTone(
-      bassNotes[phase],
-      0.2,
+  youtubeApiPromise =
+    new Promise(
+      (resolve) => {
 
-      phase === 0
-        ? 0.075
-        : 0.055,
+        const previousReady =
+          window
+            .onYouTubeIframeAPIReady;
 
-      "sawtooth",
-      750
+
+        window
+          .onYouTubeIframeAPIReady =
+          () => {
+
+            if (
+              typeof previousReady ===
+              "function"
+            ) {
+
+              previousReady();
+            }
+
+
+            resolve();
+          };
+
+
+        const script =
+          document
+            .createElement(
+              "script"
+            );
+
+
+        script.src =
+          "https://www.youtube.com/iframe_api";
+
+
+        script.async =
+          true;
+
+
+        document.head
+          .appendChild(
+            script
+          );
+
+      }
     );
 
 
-    if (
-      phase === 0 ||
-      phase === 2
-    ) {
-
-      backingChord(
-        [
-          164.81,
-          246.94
-        ],
-
-        0.14,
-        0.035,
-        "square",
-        1000
-      );
-    }
+  return youtubeApiPromise;
+}
 
 
-    return;
-  }
+async function loadYouTubeSong(
+  song
+) {
 
-
-
-  /* ELECTRONIC */
-
-  if (
-    selectedKit ===
-    "electronic"
-  ) {
-
-    const bassNotes = [
-      110,
-      110,
-      146.83,
-      98
-    ];
-
-
-    backingTone(
-      bassNotes[phase],
-      0.16,
-      0.065,
-      "sawtooth",
-      1300
+  youtubeWrap
+    .classList
+    .remove(
+      "hidden"
     );
 
 
-    if (
-      phase === 1 ||
-      phase === 3
-    ) {
+  localSongControls
+    .classList
+    .add(
+      "hidden"
+    );
 
-      backingTone(
-        440,
-        0.06,
-        0.02,
-        "square",
-        2200
+
+  setSongStatus(
+    `Loading ${song.title}…`
+  );
+
+
+  await loadYouTubeAPI();
+
+
+  if (
+    !youtubePlayer
+  ) {
+
+    youtubePlayer =
+      new window.YT.Player(
+        youtubePlayerHost,
+        {
+
+          width:
+            "100%",
+
+          height:
+            "220",
+
+          videoId:
+            song.videoId,
+
+
+          playerVars: {
+
+            playsinline:
+              1,
+
+            rel:
+              0
+
+          },
+
+
+          events: {
+
+            onReady:
+              () => {
+
+                youtubeReady =
+                  true;
+
+
+                setSongStatus(
+                  `${song.title} is ready. YouTube playback stays visible in the app.`
+                );
+              },
+
+
+            onError:
+              () => {
+
+                setSongStatus(
+                  "This YouTube video could not be embedded. Try another song or use My own song."
+                );
+              }
+
+          }
+
+        }
       );
-    }
+
+  } else {
+
+    youtubePlayer
+      .cueVideoById(
+        song.videoId
+      );
 
 
-    return;
+    setSongStatus(
+      `${song.title} loaded.`
+    );
+  }
+}
+
+
+/* =========================
+   MUSIC CONTROLS
+========================= */
+
+function pauseAllMusic() {
+
+  if (
+    youtubeReady &&
+    youtubePlayer?.pauseVideo
+  ) {
+
+    youtubePlayer.pauseVideo();
   }
 
 
+  if (
+    !localAudio.paused
+  ) {
 
-  /* LO-FI */
-
-  const roots = [
-    130.81,
-    146.83,
-    110,
-    123.47
-  ];
+    localAudio.pause();
+  }
+}
 
 
-  backingChord(
-    [
-      roots[phase],
+function stopAllMusic() {
 
-      roots[phase] *
-      1.5,
+  if (
+    youtubeReady &&
+    youtubePlayer?.stopVideo
+  ) {
 
-      roots[phase] *
-      2
-    ],
+    youtubePlayer.stopVideo();
+  }
 
-    0.34,
 
-    phase === 0
-      ? 0.06
-      : 0.04,
+  localAudio.pause();
 
-    "triangle",
-    650
+
+  try {
+
+    localAudio.currentTime =
+      0;
+
+  } catch {
+
+    // Nothing to reset yet.
+
+  }
+}
+
+
+function startSelectedMusic() {
+
+  const song =
+    SONGS[selectedSongKey] ||
+    SONGS.none;
+
+
+  if (
+    song.source ===
+    "youtube"
+  ) {
+
+    if (
+      youtubeReady &&
+      youtubePlayer?.playVideo
+    ) {
+
+      youtubePlayer.playVideo();
+
+    } else {
+
+      setSongStatus(
+        "YouTube is still loading. Press play in the visible player if it does not start automatically."
+      );
+    }
+  }
+
+
+  if (
+    song.source ===
+    "local"
+  ) {
+
+    if (
+      !localAudio.src
+    ) {
+
+      setSongStatus(
+        "Choose an audio file first."
+      );
+
+
+      return;
+    }
+
+
+    localAudio
+      .play()
+      .catch(
+        () => {
+
+          setSongStatus(
+            "Press play on the audio player once, then start AirDrums again."
+          );
+
+        }
+      );
+  }
+}
+
+
+function getSelectedBpm() {
+
+  const song =
+    SONGS[selectedSongKey] ||
+    SONGS.none;
+
+
+  if (
+    song.source ===
+    "local"
+  ) {
+
+    const value =
+      Number(
+        localBpmInput.value
+      );
+
+
+    return Number.isFinite(
+      value
+    )
+
+      ? Math.min(
+          220,
+          Math.max(
+            60,
+            value
+          )
+        )
+
+      : 120;
+  }
+
+
+  if (
+    song.source ===
+    "youtube"
+  ) {
+
+    return song.bpm;
+  }
+
+
+  return (
+    KIT_BPM[selectedKit] ||
+    100
   );
 }
 
 
+function getMusicTimeSeconds() {
+
+  const song =
+    SONGS[selectedSongKey] ||
+    SONGS.none;
+
+
+  if (
+    song.source ===
+    "youtube" &&
+
+    youtubeReady &&
+
+    youtubePlayer
+      ?.getCurrentTime
+  ) {
+
+    const value =
+      youtubePlayer
+        .getCurrentTime();
+
+
+    return Number.isFinite(
+      value
+    )
+
+      ? value
+
+      : null;
+  }
+
+
+  if (
+    song.source ===
+    "local" &&
+
+    localAudio.src
+  ) {
+
+    return Number.isFinite(
+      localAudio.currentTime
+    )
+
+      ? localAudio.currentTime
+
+      : null;
+  }
+
+
+  return null;
+}
+
+
+function getMusicBeatOffset() {
+
+  return (
+    SONGS[selectedSongKey]
+    ||
+    SONGS.none
+  ).beatOffset || 0;
+}
+
+
+async function handleSongChange() {
+
+  selectedSongKey =
+    songSelect.value in SONGS
+
+      ? songSelect.value
+
+      : "none";
+
+
+  const song =
+    SONGS[
+      selectedSongKey
+    ];
+
+
+  pauseAllMusic();
+
+
+  if (
+    song.source ===
+    "youtube"
+  ) {
+
+    await loadYouTubeSong(
+      song
+    );
+
+
+    return;
+  }
+
+
+  youtubeWrap
+    .classList
+    .add(
+      "hidden"
+    );
+
+
+  if (
+    song.source ===
+    "local"
+  ) {
+
+    localSongControls
+      .classList
+      .remove(
+        "hidden"
+      );
+
+
+    setSongStatus(
+      "Choose a local audio file and enter its BPM. The file stays on your device."
+    );
+
+
+    return;
+  }
+
+
+  localSongControls
+    .classList
+    .add(
+      "hidden"
+    );
+
+
+  setSongStatus(
+    "No backing song selected. Beat Rush will use the drum-kit tempo only."
+  );
+}
+
 
 /* =========================
-   HIT DETECTION
+   PAD HIT LOGIC
 ========================= */
 
 function findPad(
@@ -1303,6 +1802,73 @@ function findPad(
       y >= pad.y1 &&
       y <= pad.y2
   );
+}
+
+
+function chooseTarget(
+  slot,
+  now
+) {
+
+  const padId =
+    targetPattern[
+      Math.abs(slot) %
+      targetPattern.length
+    ];
+
+
+  targetPad =
+    pads.find(
+      (pad) =>
+        pad.id ===
+        padId
+    )
+
+    ||
+
+    pads[0];
+
+
+  targetStartedAt =
+    now;
+
+
+  const beatMs =
+    60_000 /
+    getSelectedBpm();
+
+
+  targetExpiresAt =
+    now +
+
+    beatMs *
+    TARGET_EVERY_BEATS *
+    0.9;
+}
+
+
+function missTarget() {
+
+  misses +=
+    1;
+
+
+  combo =
+    0;
+
+
+  comboCountEl.textContent =
+    "0";
+
+
+  showGameMessage(
+    "MISS!",
+    "miss"
+  );
+
+
+  targetPad =
+    null;
 }
 
 
@@ -1340,21 +1906,22 @@ function registerBeatRushHit(
     targetStartedAt;
 
 
-  const targetWindow =
-    beatIntervalMs *
-    TARGET_EVERY_BEATS;
+  const beatMs =
+    60_000 /
+    getSelectedBpm();
 
 
   const perfectWindow =
     Math.min(
-      550,
+      450,
 
-      targetWindow *
-      0.55
+      beatMs *
+      0.7
     );
 
 
-  combo += 1;
+  combo +=
+    1;
 
 
   const base =
@@ -1385,11 +1952,15 @@ function registerBeatRushHit(
 
 
   scoreValueEl.textContent =
-    String(score);
+    String(
+      score
+    );
 
 
   comboCountEl.textContent =
-    String(combo);
+    String(
+      combo
+    );
 
 
   popCombo();
@@ -1410,6 +1981,7 @@ function registerBeatRushHit(
       ? "perfect"
 
       : "good"
+
   );
 
 
@@ -1433,7 +2005,8 @@ function hitPad(
 
 
   pad.flashUntil =
-    now + 150;
+    now +
+    150;
 
 
   if (
@@ -1461,7 +2034,9 @@ function hitPad(
 
 
   combo =
-    now - lastHitAt < 720
+    now -
+    lastHitAt <
+    720
 
       ? combo + 1
 
@@ -1499,86 +2074,6 @@ function hitPad(
 }
 
 
-
-/* =========================
-   RHYTHM TARGETS
-========================= */
-
-function chooseRhythmTarget(
-  beatTime
-) {
-
-  const pattern =
-    TARGET_PATTERNS[
-      selectedKit
-    ]
-
-    ||
-
-    TARGET_PATTERNS.classic;
-
-
-  const padId =
-    pattern[
-      chartStep %
-      pattern.length
-    ];
-
-
-  targetPad =
-    pads.find(
-      (pad) =>
-        pad.id ===
-        padId
-    )
-
-    ||
-
-    pads[0];
-
-
-  chartStep +=
-    1;
-
-
-  targetStartedAt =
-    beatTime;
-
-
-  targetExpiresAt =
-    beatTime +
-
-    beatIntervalMs *
-    TARGET_EVERY_BEATS *
-    0.9;
-}
-
-
-function missTarget() {
-
-  misses += 1;
-
-
-  combo =
-    0;
-
-
-  comboCountEl.textContent =
-    "0";
-
-
-  showGameMessage(
-    "MISS!",
-    "miss"
-  );
-
-
-  targetPad =
-    null;
-}
-
-
-
 /* =========================
    BEAT RUSH
 ========================= */
@@ -1600,6 +2095,14 @@ function beginCountdown() {
     null;
 
 
+  lastMusicSlot =
+    null;
+
+
+  fallbackLastSlot =
+    null;
+
+
   countdownEndAt =
     performance.now() +
     3000;
@@ -1617,17 +2120,20 @@ function beginCountdown() {
     "Get ready…";
 
 
-  if (
-    kitSelect
-  ) {
+  kitSelect.disabled =
+    true;
 
-    kitSelect.disabled =
-      true;
-  }
+
+  songSelect.disabled =
+    true;
+
+
+  localBpmInput.disabled =
+    true;
 
 
   setStatus(
-    `Beat Rush starts in 3 seconds — ${KIT_LABELS[selectedKit]} groove at ${KIT_BPM[selectedKit]} BPM.`
+    `Beat Rush starts in 3 seconds — ${getSelectedBpm()} BPM.`
   );
 }
 
@@ -1649,38 +2155,28 @@ function startBeatRush(
     GAME_TIME;
 
 
-  beatIntervalMs =
-    60_000 /
-
-    (
-      KIT_BPM[selectedKit]
-      ||
-      100
-    );
-
-
-  nextBeatAt =
+  fallbackBeatStartAt =
     now;
 
 
-  beatStep =
-    0;
+  fallbackLastSlot =
+    null;
 
 
-  chartStep =
-    0;
+  lastMusicSlot =
+    null;
 
 
   targetPad =
     null;
 
 
-  startBtn.textContent =
-    "Beat Rush running";
-
-
   timeValueEl.textContent =
     "30";
+
+
+  startBtn.textContent =
+    "Beat Rush running";
 
 
   showGameMessage(
@@ -1690,7 +2186,7 @@ function startBeatRush(
 
 
   setStatus(
-    `Beat Rush — follow the ${KIT_LABELS[selectedKit]} groove and hit each glowing drum on time.`
+    "Beat Rush — follow the song and hit the glowing drum."
   );
 }
 
@@ -1736,12 +2232,131 @@ function endBeatRush() {
     "Play again";
 
 
+  kitSelect.disabled =
+    false;
+
+
+  songSelect.disabled =
+    false;
+
+
+  localBpmInput.disabled =
+    false;
+}
+
+
+function updateRhythmTarget(
+  now
+) {
+
+  const bpm =
+    getSelectedBpm();
+
+
+  const beatSeconds =
+    60 /
+    bpm;
+
+
+  const slotSeconds =
+    beatSeconds *
+    TARGET_EVERY_BEATS;
+
+
+  const musicTime =
+    getMusicTimeSeconds();
+
+
   if (
-    kitSelect
+    musicTime !==
+    null
   ) {
 
-    kitSelect.disabled =
-      false;
+    const adjusted =
+      musicTime -
+      getMusicBeatOffset();
+
+
+    if (
+      adjusted <
+      0
+    ) {
+
+      return;
+    }
+
+
+    const slot =
+      Math.floor(
+        adjusted /
+        slotSeconds
+      );
+
+
+    if (
+      slot !==
+      lastMusicSlot
+    ) {
+
+      if (
+        targetPad
+      ) {
+
+        missTarget();
+      }
+
+
+      lastMusicSlot =
+        slot;
+
+
+      chooseTarget(
+        slot,
+        now
+      );
+    }
+
+
+    return;
+  }
+
+
+  const elapsed =
+    (
+      now -
+      fallbackBeatStartAt
+    ) /
+    1000;
+
+
+  const slot =
+    Math.floor(
+      elapsed /
+      slotSeconds
+    );
+
+
+  if (
+    slot !==
+    fallbackLastSlot
+  ) {
+
+    if (
+      targetPad
+    ) {
+
+      missTarget();
+    }
+
+
+    fallbackLastSlot =
+      slot;
+
+
+    chooseTarget(
+      slot,
+      now
+    );
   }
 }
 
@@ -1769,7 +2384,8 @@ function updateGame(
 
 
     if (
-      remaining > 0
+      remaining >
+      0
     ) {
 
       const number =
@@ -1789,7 +2405,9 @@ function updateGame(
 
 
         showGameMessage(
-          String(number),
+          String(
+            number
+          ),
           "ready"
         );
       }
@@ -1832,7 +2450,8 @@ function updateGame(
 
 
   if (
-    remainingMs <= 0
+    remainingMs <=
+    0
   ) {
 
     endBeatRush();
@@ -1844,7 +2463,6 @@ function updateGame(
 
   if (
     targetPad &&
-
     now >=
     targetExpiresAt
   ) {
@@ -1853,51 +2471,10 @@ function updateGame(
   }
 
 
-  while (
-    beatRushActive &&
-
-    now >=
-    nextBeatAt
-  ) {
-
-    const beatTime =
-      nextBeatAt;
-
-
-    playBackingBeat(
-      beatStep
-    );
-
-
-    if (
-      beatStep %
-      TARGET_EVERY_BEATS ===
-      0
-    ) {
-
-      if (
-        targetPad
-      ) {
-
-        missTarget();
-      }
-
-
-      chooseRhythmTarget(
-        beatTime
-      );
-    }
-
-
-    beatStep +=
-      1;
-
-
-    nextBeatAt +=
-      beatIntervalMs;
-  }
+  updateRhythmTarget(
+    now
+  );
 }
-
 
 
 /* =========================
@@ -1954,35 +2531,41 @@ function drawPads(
   ) {
 
     const x =
-      pad.x1 * w;
+      pad.x1 *
+      w;
 
 
     const y =
-      pad.y1 * h;
+      pad.y1 *
+      h;
 
 
     const width =
       (
         pad.x2 -
         pad.x1
-      ) * w;
+      ) *
+      w;
 
 
     const height =
       (
         pad.y2 -
         pad.y1
-      ) * h;
+      ) *
+      h;
 
 
     const cx =
       x +
-      width / 2;
+      width /
+      2;
 
 
     const cy =
       y +
-      height / 2;
+      height /
+      2;
 
 
     const rx =
@@ -2042,8 +2625,10 @@ function drawPads(
         0.5 +
 
         Math.sin(
-          now / 95
-        ) * 0.5;
+          now /
+          95
+        ) *
+        0.5;
 
 
       ctx.beginPath();
@@ -2057,32 +2642,38 @@ function drawPads(
         rx *
         (
           1.07 +
-          pulse * 0.03
+          pulse *
+          0.03
         ),
 
         ry *
         (
           1.14 +
-          pulse * 0.04
+          pulse *
+          0.04
         ),
 
         0,
         0,
-        Math.PI * 2
+        Math.PI *
+        2
+
       );
 
 
       ctx.strokeStyle =
         `rgba(255,255,255,${
           0.6 +
-          pulse * 0.35
+          pulse *
+          0.35
         })`;
 
 
       ctx.lineWidth =
         Math.max(
           4,
-          w * 0.003
+          w *
+          0.003
         );
 
 
@@ -2100,7 +2691,8 @@ function drawPads(
       ry,
       0,
       0,
-      Math.PI * 2
+      Math.PI *
+      2
     );
 
 
@@ -2122,18 +2714,22 @@ function drawPads(
 
         ? Math.max(
             6,
-            w * 0.004
+            w *
+            0.004
           )
 
         : Math.max(
             3,
-            w * 0.002
+            w *
+            0.002
           );
 
 
     ctx.strokeStyle =
       target
+
         ? "#fff"
+
         : border;
 
 
@@ -2148,15 +2744,20 @@ function drawPads(
       cx,
 
       cy -
-      ry * 0.05,
+      ry *
+      0.05,
 
-      rx * 0.8,
+      rx *
+      0.8,
 
-      ry * 0.7,
+      ry *
+      0.7,
 
       0,
       0,
-      Math.PI * 2
+      Math.PI *
+      2
+
     );
 
 
@@ -2193,7 +2794,8 @@ function drawPads(
         16,
 
         Math.floor(
-          w * 0.017
+          w *
+          0.017
         )
       )}px system-ui`;
 
@@ -2214,7 +2816,8 @@ function drawPads(
           12,
 
           Math.floor(
-            w * 0.011
+            w *
+            0.011
           )
         )}px system-ui`;
 
@@ -2224,8 +2827,10 @@ function drawPads(
         cx,
 
         cy -
-        ry * 0.82
+        ry *
+        0.82
       );
+
 
     } else if (
       active
@@ -2236,7 +2841,8 @@ function drawPads(
           11,
 
           Math.floor(
-            w * 0.01
+            w *
+            0.01
           )
         )}px system-ui`;
 
@@ -2246,7 +2852,8 @@ function drawPads(
         cx,
 
         cy -
-        ry * 0.72
+        ry *
+        0.72
       );
     }
 
@@ -2256,9 +2863,8 @@ function drawPads(
 }
 
 
-
 /* =========================
-   HAND TRACKING VISUAL
+   DRAW HAND
 ========================= */
 
 function drawHand(
@@ -2308,7 +2914,8 @@ function drawHand(
   ctx.lineWidth =
     Math.max(
       2,
-      w * 0.0025
+      w *
+      0.0025
     );
 
 
@@ -2329,10 +2936,12 @@ function drawHand(
       (
         1 -
         landmarks[a].x
-      ) * w,
+      ) *
+      w,
 
       landmarks[a].y *
       h
+
     );
 
 
@@ -2341,10 +2950,12 @@ function drawHand(
       (
         1 -
         landmarks[b].x
-      ) * w,
+      ) *
+      w,
 
       landmarks[b].y *
       h
+
     );
 
 
@@ -2362,7 +2973,8 @@ function drawHand(
         (
           1 -
           point.x
-        ) * w;
+        ) *
+        w;
 
 
       const y =
@@ -2378,25 +2990,32 @@ function drawHand(
         x,
         y,
 
-        i === 8
+        i ===
+        8
 
           ? Math.max(
               7,
-              w * 0.007
+              w *
+              0.007
             )
 
           : Math.max(
               3,
-              w * 0.0035
+              w *
+              0.0035
             ),
 
         0,
-        Math.PI * 2
+
+        Math.PI *
+        2
+
       );
 
 
       if (
-        i === 8
+        i ===
+        8
       ) {
 
         ctx.save();
@@ -2419,6 +3038,7 @@ function drawHand(
 
         ctx.restore();
 
+
       } else {
 
         ctx.fillStyle =
@@ -2427,10 +3047,10 @@ function drawHand(
 
         ctx.fill();
       }
+
     }
   );
 }
-
 
 
 /* =========================
@@ -2448,147 +3068,150 @@ function processHandHits(
     );
 
 
-  result.landmarks.forEach(
-    (
-      landmarks,
-      i
-    ) => {
+  result.landmarks
+    .forEach(
+      (
+        landmarks,
+        i
+      ) => {
 
-      const tip =
-        landmarks[8];
-
-
-      const x =
-        1 -
-        tip.x;
+        const tip =
+          landmarks[8];
 
 
-      const y =
-        tip.y;
+        const x =
+          1 -
+          tip.x;
 
 
-      const handedness =
-
-        result
-          .handedness
-          ?.[i]
-          ?.[0]
-          ?.categoryName
-
-        ??
-
-        result
-          .handedness
-          ?.[i]
-          ?.[0]
-          ?.displayName
-
-        ??
-
-        `hand-${i}`;
+        const y =
+          tip.y;
 
 
-      const previous =
+        const handedness =
 
-        handState.get(
-          handedness
-        )
+          result
+            .handedness
+            ?.[i]
+            ?.[0]
+            ?.categoryName
 
-        ??
+          ??
 
-        {
+          result
+            .handedness
+            ?.[i]
+            ?.[0]
+            ?.displayName
 
-          y,
+          ??
 
-          time:
-            now,
-
-          cooldownUntil:
-            0
-
-        };
+          `hand-${i}`;
 
 
-      const dt =
-        Math.max(
+        const previous =
 
-          0.001,
+          handState
+            .get(
+              handedness
+            )
 
+          ??
+
+          {
+
+            y,
+
+            time:
+              now,
+
+            cooldownUntil:
+              0
+
+          };
+
+
+        const dt =
+          Math.max(
+
+            0.001,
+
+            (
+              now -
+              previous.time
+            ) /
+
+            1000
+
+          );
+
+
+        const downwardSpeed =
           (
-            now -
-            previous.time
+            y -
+            previous.y
           ) /
+          dt;
 
-          1000
+
+        const pad =
+          findPad(
+            x,
+            y
+          );
+
+
+        const crossed =
+
+          pad &&
+
+          previous.y <
+          pad.y1 &&
+
+          y >=
+          pad.y1 &&
+
+          y <=
+          pad.y2 &&
+
+          downwardSpeed >=
+          sensitivity;
+
+
+        if (
+          crossed &&
+
+          now >=
+          previous.cooldownUntil
+        ) {
+
+          hitPad(
+            pad
+          );
+
+
+          previous.cooldownUntil =
+            now +
+            145;
+        }
+
+
+        previous.y =
+          y;
+
+
+        previous.time =
+          now;
+
+
+        handState.set(
+          handedness,
+          previous
         );
 
-
-      const downwardSpeed =
-        (
-          y -
-          previous.y
-        ) /
-
-        dt;
-
-
-      const pad =
-        findPad(
-          x,
-          y
-        );
-
-
-      const crossed =
-
-        pad &&
-
-        previous.y <
-        pad.y1 &&
-
-        y >=
-        pad.y1 &&
-
-        y <=
-        pad.y2 &&
-
-        downwardSpeed >=
-        sensitivity;
-
-
-      if (
-        crossed &&
-
-        now >=
-        previous.cooldownUntil
-      ) {
-
-        hitPad(
-          pad
-        );
-
-
-        previous.cooldownUntil =
-          now + 145;
       }
-
-
-      previous.y =
-        y;
-
-
-      previous.time =
-        now;
-
-
-      handState.set(
-        handedness,
-        previous
-      );
-    }
-  );
+    );
 }
-
 
 
 /* =========================
@@ -2624,6 +3247,7 @@ function renderFrame() {
 
     canvas.width,
     canvas.height
+
   );
 
 
@@ -2634,7 +3258,8 @@ function renderFrame() {
 
   if (
 
-    video.readyState >= 2 &&
+    video.readyState >=
+    2 &&
 
     video.currentTime !==
     lastVideoTime
@@ -2656,8 +3281,7 @@ function renderFrame() {
 
 
       if (
-        result
-          .landmarks
+        result.landmarks
           ?.length
       ) {
 
@@ -2671,8 +3295,7 @@ function renderFrame() {
           showHandsEl.checked
         ) {
 
-          result
-            .landmarks
+          result.landmarks
             .forEach(
               drawHand
             );
@@ -2744,7 +3367,8 @@ function renderFrame() {
 
     &&
 
-    combo > 0
+    combo >
+    0
 
     &&
 
@@ -2770,12 +3394,20 @@ function renderFrame() {
 }
 
 
-
 /* =========================
    CAMERA
 ========================= */
 
 async function startCamera() {
+
+  /*
+    Start the selected song from the user's
+    button click. This gives autoplay the
+    best chance of being allowed.
+  */
+
+  startSelectedMusic();
+
 
   if (
 
@@ -2809,9 +3441,11 @@ async function startCamera() {
     true;
 
 
-  loadingBadge.classList.remove(
-    "hidden"
-  );
+  loadingBadge
+    .classList
+    .remove(
+      "hidden"
+    );
 
 
   try {
@@ -2833,11 +3467,13 @@ async function startCamera() {
               "user",
 
             width: {
-              ideal: 1280
+              ideal:
+                1280
             },
 
             height: {
-              ideal: 720
+              ideal:
+                720
             }
 
           },
@@ -2858,14 +3494,18 @@ async function startCamera() {
     syncCanvas();
 
 
-    emptyState.classList.add(
-      "hidden"
-    );
+    emptyState
+      .classList
+      .add(
+        "hidden"
+      );
 
 
-    loadingBadge.classList.add(
-      "hidden"
-    );
+    loadingBadge
+      .classList
+      .add(
+        "hidden"
+      );
 
 
     stopBtn.disabled =
@@ -2898,6 +3538,7 @@ async function startCamera() {
 
       beginCountdown();
 
+
     } else {
 
       startBtn.textContent =
@@ -2905,7 +3546,7 @@ async function startCamera() {
 
 
       setStatus(
-        `Freestyle — ${KIT_LABELS[selectedKit]} kit. Strike downward through a pad.`
+        `Freestyle — ${KIT_LABELS[selectedKit]} kit. Drum over your selected music.`
       );
     }
 
@@ -2920,9 +3561,11 @@ async function startCamera() {
     );
 
 
-    loadingBadge.classList.add(
-      "hidden"
-    );
+    loadingBadge
+      .classList
+      .add(
+        "hidden"
+      );
 
 
     startBtn.disabled =
@@ -2938,6 +3581,7 @@ async function startCamera() {
         "Camera permission was blocked. Allow camera access and try again."
       );
 
+
     } else if (
       error?.name ===
       "NotFoundError"
@@ -2946,6 +3590,7 @@ async function startCamera() {
       setStatus(
         "No camera was found on this device."
       );
+
 
     } else {
 
@@ -3013,6 +3658,9 @@ function stopCamera() {
   handState.clear();
 
 
+  stopAllMusic();
+
+
   ctx.clearRect(
 
     0,
@@ -3029,14 +3677,18 @@ function stopCamera() {
   );
 
 
-  emptyState.classList.remove(
-    "hidden"
-  );
+  emptyState
+    .classList
+    .remove(
+      "hidden"
+    );
 
 
-  loadingBadge.classList.add(
-    "hidden"
-  );
+  loadingBadge
+    .classList
+    .add(
+      "hidden"
+    );
 
 
   stopBtn.disabled =
@@ -3055,13 +3707,16 @@ function stopCamera() {
     false;
 
 
-  if (
-    kitSelect
-  ) {
+  kitSelect.disabled =
+    false;
 
-    kitSelect.disabled =
-      false;
-  }
+
+  songSelect.disabled =
+    false;
+
+
+  localBpmInput.disabled =
+    false;
 
 
   if (
@@ -3074,7 +3729,7 @@ function stopCamera() {
 
 
     setStatus(
-      `Camera is off. Beat Rush selected — ${KIT_LABELS[selectedKit]} kit.`
+      "Camera is off. Beat Rush selected."
     );
 
 
@@ -3085,7 +3740,7 @@ function stopCamera() {
 
 
     setStatus(
-      `Camera is off. Freestyle selected — ${KIT_LABELS[selectedKit]} kit.`
+      "Camera is off. Freestyle selected."
     );
   }
 
@@ -3094,177 +3749,297 @@ function stopCamera() {
 }
 
 
-
 /* =========================
    EVENTS
 ========================= */
 
-freestyleBtn.addEventListener(
-  "click",
+freestyleBtn
+  .addEventListener(
+    "click",
 
-  () =>
-    setMode(
-      "freestyle"
-    )
-);
-
-
-beatRushBtn.addEventListener(
-  "click",
-
-  () =>
-    setMode(
-      "beatRush"
-    )
-);
+    () =>
+      setMode(
+        "freestyle"
+      )
+  );
 
 
-startBtn.addEventListener(
-  "click",
-  startCamera
-);
+beatRushBtn
+  .addEventListener(
+    "click",
+
+    () =>
+      setMode(
+        "beatRush"
+      )
+  );
 
 
-stopBtn.addEventListener(
-  "click",
-  stopCamera
-);
+startBtn
+  .addEventListener(
+    "click",
+    startCamera
+  );
 
 
-kitSelect?.addEventListener(
-  "change",
-
-  () => {
-
-    selectedKit =
-      kitSelect.value
-      in drumKits
-
-        ? kitSelect.value
-
-        : "classic";
+stopBtn
+  .addEventListener(
+    "click",
+    stopCamera
+  );
 
 
-    setStatus(
-      `${KIT_LABELS[selectedKit]} drum kit selected. Beat Rush will use a ${KIT_BPM[selectedKit]} BPM backing groove.`
-    );
-  }
-);
+kitSelect
+  .addEventListener(
+    "change",
+
+    () => {
+
+      selectedKit =
+        kitSelect.value
+        in drumKits
+
+          ? kitSelect.value
+
+          : "classic";
 
 
-window.addEventListener(
-  "resize",
-
-  () => {
-
-    if (
-      video.videoWidth
-    ) {
-
-      syncCanvas();
+      setStatus(
+        `${KIT_LABELS[selectedKit]} drum kit selected.`
+      );
     }
-  }
-);
+  );
 
+
+songSelect
+  .addEventListener(
+    "change",
+    handleSongChange
+  );
+
+
+localSongInput
+  .addEventListener(
+    "change",
+
+    () => {
+
+      const file =
+        localSongInput
+          .files
+          ?.[0];
+
+
+      if (
+        !file
+      ) {
+
+        return;
+      }
+
+
+      if (
+        localObjectUrl
+      ) {
+
+        URL.revokeObjectURL(
+          localObjectUrl
+        );
+      }
+
+
+      localObjectUrl =
+        URL.createObjectURL(
+          file
+        );
+
+
+      localAudio.src =
+        localObjectUrl;
+
+
+      localAudio.load();
+
+
+      setSongStatus(
+        `${file.name} loaded locally. Enter the song BPM for better Beat Rush timing.`
+      );
+    }
+  );
+
+
+localBpmInput
+  .addEventListener(
+    "change",
+
+    () => {
+
+      const bpm =
+        getSelectedBpm();
+
+
+      localBpmInput.value =
+        String(
+          bpm
+        );
+
+
+      setSongStatus(
+        `Local song timing set to ${bpm} BPM.`
+      );
+    }
+  );
+
+
+window
+  .addEventListener(
+    "resize",
+
+    () => {
+
+      if (
+        video.videoWidth
+      ) {
+
+        syncCanvas();
+      }
+    }
+  );
+
+
+window
+  .addEventListener(
+    "beforeunload",
+
+    () => {
+
+      if (
+        localObjectUrl
+      ) {
+
+        URL.revokeObjectURL(
+          localObjectUrl
+        );
+      }
+    }
+  );
 
 
 /* =========================
    KEYBOARD TESTING
 ========================= */
 
-window.addEventListener(
-  "keydown",
+window
+  .addEventListener(
+    "keydown",
 
-  (event) => {
+    (event) => {
 
-    if (
-      event.repeat
-    ) {
+      if (
+        event.repeat
+      ) {
 
-      return;
+        return;
+      }
+
+
+      if (
+        [
+          "INPUT",
+          "SELECT",
+          "TEXTAREA"
+        ]
+          .includes(
+            document.activeElement
+              ?.tagName
+          )
+      ) {
+
+        return;
+      }
+
+
+      const pad =
+        pads.find(
+          (item) =>
+
+            item.key ===
+            event.key
+              .toLowerCase()
+        );
+
+
+      if (
+        !pad
+      ) {
+
+        return;
+      }
+
+
+      event.preventDefault();
+
+
+      hitPad(
+        pad,
+        "keyboard"
+      );
+
+
+      if (
+        !isRunning
+      ) {
+
+        ctx.clearRect(
+
+          0,
+          0,
+
+          canvas.width,
+          canvas.height
+
+        );
+
+
+        drawPads(
+          performance.now()
+        );
+
+
+        setTimeout(
+          () => {
+
+            if (
+              !isRunning
+            ) {
+
+              ctx.clearRect(
+
+                0,
+                0,
+
+                canvas.width,
+                canvas.height
+
+              );
+
+
+              drawPads(
+                performance.now()
+              );
+            }
+
+          },
+
+          160
+        );
+      }
     }
-
-
-    const pad =
-      pads.find(
-        (item) =>
-
-          item.key ===
-          event.key
-            .toLowerCase()
-      );
-
-
-    if (
-      !pad
-    ) {
-
-      return;
-    }
-
-
-    event.preventDefault();
-
-
-    hitPad(
-      pad,
-      "keyboard"
-    );
-
-
-    if (
-      !isRunning
-    ) {
-
-      ctx.clearRect(
-
-        0,
-        0,
-
-        canvas.width,
-        canvas.height
-      );
-
-
-      drawPads(
-        performance.now()
-      );
-
-
-      setTimeout(
-        () => {
-
-          if (
-            !isRunning
-          ) {
-
-            ctx.clearRect(
-
-              0,
-              0,
-
-              canvas.width,
-              canvas.height
-            );
-
-
-            drawPads(
-              performance.now()
-            );
-          }
-
-        },
-
-        160
-      );
-    }
-  }
-);
-
+  );
 
 
 /* =========================
-   INITIAL SCREEN
+   INITIALIZE
 ========================= */
 
 canvas.width =
@@ -3283,3 +4058,6 @@ setMode(
 drawPads(
   performance.now()
 );
+
+
+handleSongChange();
