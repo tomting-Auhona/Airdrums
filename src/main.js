@@ -238,25 +238,172 @@ function drawPads(now) {
   const w = canvas.width;
   const h = canvas.height;
 
+  const padColors = {
+    kick: {
+      main: "rgba(239, 68, 68, 0.30)",
+      border: "rgba(248, 113, 113, 0.95)",
+      glow: "rgba(239, 68, 68, 0.65)"
+    },
+
+    snare: {
+      main: "rgba(168, 85, 247, 0.28)",
+      border: "rgba(192, 132, 252, 0.95)",
+      glow: "rgba(168, 85, 247, 0.65)"
+    },
+
+    tom: {
+      main: "rgba(59, 130, 246, 0.28)",
+      border: "rgba(96, 165, 250, 0.95)",
+      glow: "rgba(59, 130, 246, 0.65)"
+    },
+
+    hihat: {
+      main: "rgba(234, 179, 8, 0.28)",
+      border: "rgba(250, 204, 21, 0.95)",
+      glow: "rgba(234, 179, 8, 0.65)"
+    }
+  };
+
   for (const pad of pads) {
     const x = pad.x1 * w;
     const y = pad.y1 * h;
+
     const width = (pad.x2 - pad.x1) * w;
     const height = (pad.y2 - pad.y1) * h;
+
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+
     const active = now < pad.flashUntil;
 
-    drawRoundedRect(x, y, width, height, Math.max(10, w * 0.012));
-    ctx.fillStyle = active ? "rgba(238, 242, 255, 0.48)" : "rgba(12, 15, 25, 0.37)";
+    const colors = padColors[pad.id];
+
+    const radiusX = width * 0.46;
+    const radiusY = height * 0.32;
+
+    /*
+      OUTER GLOW
+    */
+
+    ctx.save();
+
+    if (active) {
+      ctx.shadowColor = colors.glow;
+      ctx.shadowBlur = 45;
+    } else {
+      ctx.shadowColor = colors.glow;
+      ctx.shadowBlur = 16;
+    }
+
+    /*
+      DRUM BODY
+    */
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+      centerX,
+      centerY,
+      radiusX,
+      radiusY,
+      0,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fillStyle = active
+      ? colors.border
+      : colors.main;
+
     ctx.fill();
-    ctx.lineWidth = active ? Math.max(4, w * 0.004) : Math.max(2, w * 0.002);
-    ctx.strokeStyle = active ? "rgba(255,255,255,0.98)" : "rgba(200,210,235,0.58)";
+
+    /*
+      DRUM BORDER
+    */
+
+    ctx.lineWidth = active
+      ? Math.max(6, w * 0.004)
+      : Math.max(3, w * 0.002);
+
+    ctx.strokeStyle = colors.border;
+
     ctx.stroke();
 
-    ctx.fillStyle = active ? "#ffffff" : "rgba(246,248,255,0.92)";
-    ctx.font = `800 ${Math.max(13, Math.floor(w * 0.018))}px system-ui, sans-serif`;
+    /*
+      INNER DRUM HEAD
+    */
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+      centerX,
+      centerY - radiusY * 0.05,
+      radiusX * 0.80,
+      radiusY * 0.70,
+      0,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fillStyle = active
+      ? "rgba(255,255,255,0.30)"
+      : "rgba(5,8,15,0.42)";
+
+    ctx.fill();
+
+    ctx.strokeStyle = active
+      ? "rgba(255,255,255,0.95)"
+      : "rgba(255,255,255,0.20)";
+
+    ctx.lineWidth = Math.max(2, w * 0.0015);
+
+    ctx.stroke();
+
+    /*
+      LABEL
+    */
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font =
+      `900 ${Math.max(
+        16,
+        Math.floor(w * 0.017)
+      )}px system-ui, sans-serif`;
+
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(pad.label, x + width / 2, y + height * 0.54);
+
+    ctx.fillText(
+      pad.label,
+      centerX,
+      centerY
+    );
+
+    /*
+      SMALL "HIT" LABEL
+    */
+
+    if (active) {
+      ctx.font =
+        `900 ${Math.max(
+          11,
+          Math.floor(w * 0.010)
+        )}px system-ui, sans-serif`;
+
+      ctx.fillStyle =
+        "rgba(255,255,255,0.95)";
+
+      ctx.fillText(
+        "HIT!",
+        centerX,
+        centerY - radiusY * 0.72
+      );
+    }
+
+    ctx.restore();
   }
 }
 
