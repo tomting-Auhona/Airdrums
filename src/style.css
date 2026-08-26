@@ -1,10 +1,10 @@
 :root {
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
 
   color: #f8fafc;
   background: #050507;
+
   font-synthesis: none;
 }
 
@@ -18,6 +18,7 @@ html {
 
 body {
   margin: 0;
+
   min-width: 320px;
   min-height: 100vh;
 
@@ -42,12 +43,12 @@ body {
   overflow-x: hidden;
 }
 
-/* subtle background grid */
-
 body::before {
   content: "";
+
   position: fixed;
   inset: 0;
+
   pointer-events: none;
 
   background-image:
@@ -71,7 +72,8 @@ body::before {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -79,15 +81,23 @@ button {
   min-height: 44px;
 }
 
+.hidden {
+  display: none !important;
+}
+
+
 /* =========================
    MAIN CONTAINER
 ========================= */
 
 .app-shell {
   width: min(1100px, calc(100% - 30px));
+
   margin: 0 auto;
+
   padding: 38px 0 60px;
 }
+
 
 /* =========================
    HERO
@@ -95,8 +105,10 @@ button {
 
 .hero {
   display: flex;
+
   align-items: flex-end;
   justify-content: space-between;
+
   gap: 24px;
 
   margin-bottom: 24px;
@@ -107,6 +119,7 @@ button {
 
   font-size: 0.72rem;
   letter-spacing: 0.2em;
+
   font-weight: 900;
 
   color: #ff6b6b;
@@ -115,9 +128,10 @@ button {
 h1 {
   margin: 0;
 
-  font-size: clamp(3.2rem, 9vw, 6.8rem);
+  font-size: clamp(2.8rem, 7vw, 5.5rem);
 
   line-height: 0.86;
+
   letter-spacing: -0.075em;
 
   background: linear-gradient(
@@ -148,18 +162,22 @@ h1 {
   font-weight: 500;
 }
 
+
 /* =========================
    STATS
 ========================= */
 
 .stats {
   display: flex;
+
   gap: 10px;
+
+  flex-wrap: wrap;
+
+  justify-content: flex-end;
 }
 
 .stat {
-  position: relative;
-
   min-width: 100px;
 
   padding: 14px 18px;
@@ -189,7 +207,8 @@ h1 {
 .stat:hover {
   transform: translateY(-2px);
 
-  border-color: rgba(239, 68, 68, 0.35);
+  border-color:
+    rgba(239, 68, 68, 0.35);
 }
 
 .stat span {
@@ -215,6 +234,11 @@ h1 {
 
   font-size: 0.62rem;
 }
+
+.stat.combo-pop {
+  animation: comboPop 0.28s ease;
+}
+
 
 /* =========================
    CAMERA CARD
@@ -273,6 +297,7 @@ h1 {
   content: "";
 
   position: absolute;
+
   inset: 0;
 
   z-index: 1;
@@ -310,8 +335,9 @@ h1 {
   pointer-events: none;
 }
 
+
 /* =========================
-   START SCREEN
+   START / MODE SCREEN
 ========================= */
 
 .empty-state {
@@ -338,10 +364,6 @@ h1 {
     rgba(5, 6, 10, 0.72);
 
   backdrop-filter: blur(8px);
-}
-
-.empty-state.hidden {
-  display: none;
 }
 
 .empty-icon {
@@ -391,6 +413,182 @@ h1 {
   font-size: 0.96rem;
 }
 
+
+/* =========================
+   MODE PICKER
+========================= */
+
+.mode-picker {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  width: min(560px, 90vw);
+
+  margin: 22px auto 16px;
+}
+
+.mode-btn {
+  min-height: 110px;
+
+  padding: 18px 20px;
+
+  border: 1px solid rgba(255, 255, 255, 0.11);
+
+  border-radius: 18px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.025)
+    );
+
+  color: #f8fafc;
+
+  cursor: pointer;
+
+  text-align: left;
+
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.mode-btn strong,
+.mode-btn span {
+  display: block;
+}
+
+.mode-btn strong {
+  margin-bottom: 8px;
+
+  font-size: 1.05rem;
+
+  font-weight: 900;
+}
+
+.mode-btn span {
+  color: #969fb2;
+
+  font-size: 0.84rem;
+
+  line-height: 1.4;
+}
+
+.mode-btn:hover:not(:disabled) {
+  transform: translateY(-3px);
+
+  border-color:
+    rgba(239, 68, 68, 0.35);
+}
+
+.mode-btn.selected {
+  border-color:
+    rgba(248, 113, 113, 0.8);
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(239, 68, 68, 0.24),
+      rgba(168, 85, 247, 0.12)
+    );
+
+  box-shadow:
+    0 0 30px rgba(239, 68, 68, 0.15),
+    inset 0 0 25px rgba(255, 255, 255, 0.025);
+}
+
+.mode-btn.selected span {
+  color: #d4d8e2;
+}
+
+.mode-description {
+  min-height: 48px;
+
+  max-width: 500px !important;
+
+  color: #9ea6b7 !important;
+}
+
+
+/* =========================
+   GAME MESSAGE
+========================= */
+
+.game-message {
+  position: absolute;
+
+  z-index: 5;
+
+  left: 50%;
+  top: 13%;
+
+  transform: translateX(-50%);
+
+  pointer-events: none;
+
+  opacity: 0;
+
+  padding: 10px 18px;
+
+  border-radius: 999px;
+
+  font-size: clamp(1rem, 3vw, 1.55rem);
+
+  font-weight: 950;
+
+  letter-spacing: 0.04em;
+
+  text-align: center;
+
+  background:
+    rgba(5, 6, 10, 0.68);
+
+  border:
+    1px solid rgba(255, 255, 255, 0.1);
+
+  backdrop-filter: blur(10px);
+}
+
+.game-message.show {
+  animation: gameMessagePop 0.55s ease;
+}
+
+.game-message.perfect {
+  color: #fef08a;
+
+  text-shadow:
+    0 0 18px rgba(250, 204, 21, 0.85);
+}
+
+.game-message.good {
+  color: #86efac;
+
+  text-shadow:
+    0 0 18px rgba(34, 197, 94, 0.65);
+}
+
+.game-message.miss {
+  color: #fca5a5;
+
+  text-shadow:
+    0 0 18px rgba(239, 68, 68, 0.7);
+}
+
+.game-message.ready {
+  color: #ffffff;
+
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.5);
+}
+
+
 /* =========================
    LOADING BADGE
 ========================= */
@@ -398,7 +596,7 @@ h1 {
 .loading-badge {
   position: absolute;
 
-  z-index: 4;
+  z-index: 6;
 
   left: 16px;
   top: 16px;
@@ -407,9 +605,11 @@ h1 {
 
   border-radius: 999px;
 
-  background: rgba(5, 6, 10, 0.82);
+  background:
+    rgba(5, 6, 10, 0.82);
 
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border:
+    1px solid rgba(255, 255, 255, 0.14);
 
   backdrop-filter: blur(12px);
 
@@ -441,12 +641,9 @@ h1 {
     0 0 10px rgba(239, 68, 68, 0.8);
 }
 
-.hidden {
-  display: none;
-}
 
 /* =========================
-   KEYBOARD KEY
+   KEYBOARD KEYS
 ========================= */
 
 .pad-key {
@@ -464,7 +661,8 @@ h1 {
 
   font-size: 0.82rem;
 
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top:
+    1px solid rgba(255, 255, 255, 0.08);
 
   background:
     linear-gradient(
@@ -507,6 +705,7 @@ kbd {
     0 4px 10px rgba(0, 0, 0, 0.25);
 }
 
+
 /* =========================
    CONTROLS
 ========================= */
@@ -542,7 +741,8 @@ kbd {
 }
 
 .primary-btn {
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border:
+    1px solid rgba(255, 255, 255, 0.22);
 
   background:
     linear-gradient(
@@ -557,7 +757,7 @@ kbd {
     0 8px 28px rgba(239, 68, 68, 0.25);
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   transform: translateY(-2px);
 
   box-shadow:
@@ -565,7 +765,8 @@ kbd {
 }
 
 .secondary-btn {
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border:
+    1px solid rgba(255, 255, 255, 0.12);
 
   background:
     rgba(18, 20, 28, 0.9);
@@ -573,13 +774,14 @@ kbd {
   color: #eef2ff;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   transform: translateY(-2px);
 
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color:
+    rgba(255, 255, 255, 0.25);
 }
 
-button:active {
+button:active:not(:disabled) {
   transform: translateY(1px);
 }
 
@@ -591,11 +793,13 @@ button:disabled {
   transform: none;
 }
 
+
 /* =========================
-   SETTINGS
+   SETTINGS + DRUM KIT
 ========================= */
 
 .sensitivity-control,
+.kit-control,
 .check-control {
   display: flex;
 
@@ -607,7 +811,8 @@ button:disabled {
 
   padding: 0 13px;
 
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border:
+    1px solid rgba(255, 255, 255, 0.1);
 
   border-radius: 13px;
 
@@ -634,6 +839,40 @@ button:disabled {
   accent-color: #ef4444;
 }
 
+.kit-control select {
+  min-height: 34px;
+
+  padding:
+    5px 30px
+    5px 10px;
+
+  border:
+    1px solid rgba(255, 255, 255, 0.12);
+
+  border-radius: 9px;
+
+  background: #181b24;
+
+  color: #f8fafc;
+
+  cursor: pointer;
+
+  outline: none;
+}
+
+.kit-control select:hover {
+  border-color:
+    rgba(239, 68, 68, 0.45);
+}
+
+.kit-control select:focus {
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+
 /* =========================
    STATUS
 ========================= */
@@ -647,6 +886,7 @@ button:disabled {
 
   min-height: 1.3rem;
 }
+
 
 /* =========================
    HOW IT WORKS
@@ -670,7 +910,8 @@ button:disabled {
 
   padding: 18px;
 
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border:
+    1px solid rgba(255, 255, 255, 0.08);
 
   border-radius: 17px;
 
@@ -707,280 +948,21 @@ button:disabled {
 }
 
 .how-it-works span {
-  color: #929cad;
+  color: #8f98aa;
 
-  line-height: 1.5;
-
-  font-size: 0.86rem;
-}
-
-/* =========================
-   PRIVACY
-========================= */
-
-.privacy-note {
-  color: #656e81;
-
-  text-align: center;
-
-  font-size: 0.76rem;
-
-  margin: 20px 0 0;
-}
-
-/* =========================
-   MOBILE
-========================= */
-
-@media (max-width: 680px) {
-  .app-shell {
-    width: min(
-      100% - 18px,
-      1100px
-    );
-
-    padding-top: 22px;
-  }
-
-  .hero {
-    align-items: flex-start;
-
-    flex-direction: column;
-
-    gap: 18px;
-  }
-
-  h1 {
-    font-size:
-      clamp(3rem, 17vw, 5rem);
-  }
-
-  .stats {
-    width: 100%;
-  }
-
-  .stat {
-    flex: 1;
-  }
-
-  .stage-card {
-    border-radius: 18px;
-  }
-
-  .stage {
-    aspect-ratio: 4 / 3;
-  }
-
-  .controls > * {
-    flex: 1 1 auto;
-  }
-
-  .primary-btn,
-  .secondary-btn {
-    flex-basis: calc(50% - 6px);
-  }
-
-  .sensitivity-control {
-    flex-basis: 100%;
-
-    justify-content: space-between;
-  }
-
-  .sensitivity-control input {
-    width: min(
-      48%,
-      220px
-    );
-  }
-
-  .check-control {
-    justify-content: center;
-  }
-
-  .how-it-works {
-    grid-template-columns: 1fr;
-  }
-}
-/* =========================
-   GAME MODE PICKER
-========================= */
-
-.mode-picker {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-
-  width: min(560px, 90vw);
-  margin: 22px auto 16px;
-}
-
-.mode-btn {
-  min-height: 110px;
-
-  padding: 18px 20px;
-
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 18px;
-
-  background:
-    linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.07),
-      rgba(255, 255, 255, 0.025)
-    );
-
-  color: #f8fafc;
-
-  cursor: pointer;
-
-  text-align: left;
-
-  transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.mode-btn strong {
-  display: block;
-
-  margin-bottom: 8px;
-
-  font-size: 1.05rem;
-  font-weight: 900;
-}
-
-.mode-btn span {
-  display: block;
-
-  color: #969fb2;
+  line-height: 1.55;
 
   font-size: 0.84rem;
-  line-height: 1.4;
 }
 
-.mode-btn:hover {
-  transform: translateY(-3px);
+.privacy-note {
+  margin: 18px 2px 0;
 
-  border-color: rgba(239, 68, 68, 0.35);
-}
+  color: #747d8f;
 
-.mode-btn.selected {
-  border-color: rgba(248, 113, 113, 0.8);
+  font-size: 0.78rem;
 
-  background:
-    linear-gradient(
-      145deg,
-      rgba(239, 68, 68, 0.24),
-      rgba(168, 85, 247, 0.12)
-    );
-
-  box-shadow:
-    0 0 30px rgba(239, 68, 68, 0.15),
-    inset 0 0 25px rgba(255, 255, 255, 0.025);
-}
-
-.mode-btn.selected strong {
-  color: #ffffff;
-}
-
-.mode-btn.selected span {
-  color: #d4d8e2;
-}
-
-.mode-description {
-  min-height: 48px;
-
-  max-width: 500px !important;
-
-  color: #9ea6b7 !important;
-}
-
-
-/* =========================
-   BEAT RUSH MESSAGE
-========================= */
-
-.game-message {
-  position: absolute;
-
-  z-index: 5;
-
-  left: 50%;
-  top: 13%;
-
-  transform: translateX(-50%);
-
-  pointer-events: none;
-
-  opacity: 0;
-
-  padding: 10px 18px;
-
-  border-radius: 999px;
-
-  font-size: clamp(1rem, 3vw, 1.55rem);
-
-  font-weight: 950;
-
-  letter-spacing: 0.04em;
-
-  text-align: center;
-
-  background: rgba(5, 6, 10, 0.68);
-
-  border: 1px solid rgba(255, 255, 255, 0.1);
-
-  backdrop-filter: blur(10px);
-}
-
-.game-message.show {
-  animation: gameMessagePop 0.55s ease;
-}
-
-.game-message.perfect {
-  color: #fef08a;
-
-  text-shadow:
-    0 0 18px rgba(250, 204, 21, 0.85);
-}
-
-.game-message.good {
-  color: #86efac;
-
-  text-shadow:
-    0 0 18px rgba(34, 197, 94, 0.65);
-}
-
-.game-message.miss {
-  color: #fca5a5;
-
-  text-shadow:
-    0 0 18px rgba(239, 68, 68, 0.7);
-}
-
-.game-message.ready {
-  color: #ffffff;
-
-  text-shadow:
-    0 0 18px rgba(255, 255, 255, 0.5);
-}
-
-
-/* =========================
-   GAME STAT EFFECTS
-========================= */
-
-.stat.hot {
-  border-color: rgba(239, 68, 68, 0.65);
-
-  box-shadow:
-    0 0 30px rgba(239, 68, 68, 0.18);
-}
-
-.stat.combo-pop {
-  animation: comboPop 0.28s ease;
+  line-height: 1.55;
 }
 
 
@@ -991,6 +973,7 @@ button:disabled {
 @keyframes gameMessagePop {
   0% {
     opacity: 0;
+
     transform:
       translateX(-50%)
       scale(0.72);
@@ -998,6 +981,7 @@ button:disabled {
 
   20% {
     opacity: 1;
+
     transform:
       translateX(-50%)
       scale(1.12);
@@ -1005,6 +989,7 @@ button:disabled {
 
   72% {
     opacity: 1;
+
     transform:
       translateX(-50%)
       scale(1);
@@ -1012,6 +997,7 @@ button:disabled {
 
   100% {
     opacity: 0;
+
     transform:
       translateX(-50%)
       scale(0.94);
@@ -1034,43 +1020,127 @@ button:disabled {
 
 
 /* =========================
-   MODE PICKER MOBILE
+   RESPONSIVE
 ========================= */
+
+@media (max-width: 760px) {
+  .app-shell {
+    width:
+      min(100% - 20px, 1100px);
+
+    padding-top: 24px;
+  }
+
+  .hero {
+    align-items: flex-start;
+
+    flex-direction: column;
+
+    gap: 18px;
+  }
+
+  .stats {
+    justify-content: flex-start;
+  }
+
+  .how-it-works {
+    grid-template-columns: 1fr;
+  }
+
+  .controls {
+    align-items: stretch;
+  }
+
+  .sensitivity-control,
+  .kit-control,
+  .check-control {
+    flex-grow: 1;
+  }
+}
 
 @media (max-width: 560px) {
   .mode-picker {
     grid-template-columns: 1fr;
 
-    width: min(360px, 92vw);
+    width:
+      min(360px, 92vw);
+
+    margin-top: 14px;
   }
 
   .mode-btn {
-    min-height: 88px;
+    min-height: 86px;
+  }
+
+  .empty-state {
+    padding: 16px;
+  }
+
+  .empty-icon {
+    width: 62px;
+    height: 62px;
+
+    font-size: 2.4rem;
+  }
+
+  .empty-state h2 {
+    margin-top: 6px;
   }
 
   .game-message {
     top: 9%;
   }
-}
-/* =========================
-   SMALL PHONES
-========================= */
 
-@media (max-width: 420px) {
+  .stat {
+    min-width: 82px;
+
+    padding: 11px 13px;
+  }
+
+  .stat span {
+    font-size: 1.4rem;
+  }
+
+  .primary-btn,
+  .secondary-btn,
+  .sensitivity-control,
+  .kit-control,
+  .check-control {
+    width: 100%;
+  }
+
+  .sensitivity-control,
+  .kit-control,
+  .check-control {
+    justify-content: space-between;
+  }
+
+  .sensitivity-control input {
+    width: min(45vw, 170px);
+  }
+
+  .kit-control select {
+    min-width: 150px;
+  }
+
   .pad-key {
     gap: 9px 13px;
-
-    font-size: 0.76rem;
   }
+}
 
-  .empty-icon {
-    width: 68px;
-    height: 68px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
 
-    font-size: 2.6rem;
-  }
+    animation-duration:
+      0.01ms !important;
 
-  .empty-state p {
-    font-size: 0.86rem;
+    animation-iteration-count:
+      1 !important;
+
+    transition-duration:
+      0.01ms !important;
   }
 }

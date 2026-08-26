@@ -3,10 +3,12 @@ import "./style.css";
 
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
 const WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm";
 
-const $ = (selector) => document.querySelector(selector);
+const $ = (selector) =>
+  document.querySelector(selector);
 
 const video = $("#webcam");
 const canvas = $("#overlay");
@@ -14,191 +16,353 @@ const ctx = canvas.getContext("2d");
 
 const emptyState = $("#emptyState");
 const loadingBadge = $("#loadingBadge");
+
 const startBtn = $("#startBtn");
 const stopBtn = $("#stopBtn");
+
 const statusEl = $("#status");
-const sensitivityEl = $("#sensitivity");
-const showHandsEl = $("#showHands");
 
-const scoreValueEl = $("#scoreValue");
-const scoreLabelEl = $("#scoreLabel");
-const comboCountEl = $("#comboCount");
-const timeStatEl = $("#timeStat");
-const timeValueEl = $("#timeValue");
+const sensitivityEl =
+  $("#sensitivity");
 
-const freestyleBtn = $("#freestyleBtn");
-const beatRushBtn = $("#beatRushBtn");
-const modeDescriptionEl = $("#modeDescription");
-const gameMessageEl = $("#gameMessage");
+const showHandsEl =
+  $("#showHands");
+
+const kitSelect =
+  $("#kitSelect");
+
+const scoreValueEl =
+  $("#scoreValue");
+
+const scoreLabelEl =
+  $("#scoreLabel");
+
+const comboCountEl =
+  $("#comboCount");
+
+const timeStatEl =
+  $("#timeStat");
+
+const timeValueEl =
+  $("#timeValue");
+
+const freestyleBtn =
+  $("#freestyleBtn");
+
+const beatRushBtn =
+  $("#beatRushBtn");
+
+const modeDescriptionEl =
+  $("#modeDescription");
+
+const gameMessageEl =
+  $("#gameMessage");
+
 
 let handLandmarker = null;
+
 let stream = null;
+
 let animationId = null;
+
 let isRunning = false;
+
 let lastVideoTime = -1;
 
+
 let audioContext = null;
+
 let noiseBuffer = null;
 
-let gameMode = "freestyle";
+let selectedKit =
+  kitSelect?.value ||
+  "classic";
+
+
+let gameMode =
+  "freestyle";
+
 let totalHits = 0;
+
 let score = 0;
+
 let combo = 0;
+
 let lastHitAt = 0;
+
 let misses = 0;
 
-let countdownActive = false;
-let countdownEndAt = 0;
-let lastCountdownNumber = null;
 
-let beatRushActive = false;
+let countdownActive = false;
+
+let countdownEndAt = 0;
+
+let lastCountdownNumber =
+  null;
+
+
+let beatRushActive =
+  false;
+
 let gameEndsAt = 0;
+
 let targetPad = null;
+
 let targetStartedAt = 0;
+
 let targetExpiresAt = 0;
+
 let nextTargetAt = 0;
 
-const GAME_TIME = 30_000;
-const TARGET_TIME = 1_250;
-const TARGET_GAP = 180;
+
+const GAME_TIME =
+  30_000;
+
+const TARGET_TIME =
+  1_250;
+
+const TARGET_GAP =
+  180;
+
+
+const KIT_LABELS = {
+  classic: "Classic",
+  rock: "Rock",
+  electronic: "Electronic",
+  lofi: "Lo-Fi"
+};
+
 
 const pads = [
   {
     id: "kick",
     label: "KICK",
     key: "a",
+
     x1: 0.035,
     x2: 0.245,
+
     y1: 0.65,
     y2: 0.94,
+
     flashUntil: 0
   },
+
   {
     id: "snare",
     label: "SNARE",
     key: "s",
+
     x1: 0.275,
     x2: 0.485,
+
     y1: 0.65,
     y2: 0.94,
+
     flashUntil: 0
   },
+
   {
     id: "tom",
     label: "TOM",
     key: "d",
+
     x1: 0.515,
     x2: 0.725,
+
     y1: 0.65,
     y2: 0.94,
+
     flashUntil: 0
   },
+
   {
     id: "hihat",
     label: "HI-HAT",
     key: "f",
+
     x1: 0.755,
     x2: 0.965,
+
     y1: 0.65,
     y2: 0.94,
+
     flashUntil: 0
   }
 ];
 
-const handState = new Map();
+
+const handState =
+  new Map();
+
 
 function setStatus(message) {
-  statusEl.textContent = message;
+  statusEl.textContent =
+    message;
 }
+
 
 function setMode(mode) {
   if (isRunning) return;
 
   gameMode = mode;
-  const freestyle = mode === "freestyle";
 
-  freestyleBtn.classList.toggle("selected", freestyle);
-  beatRushBtn.classList.toggle("selected", !freestyle);
+  const freestyle =
+    mode === "freestyle";
 
-  freestyleBtn.setAttribute("aria-pressed", String(freestyle));
-  beatRushBtn.setAttribute("aria-pressed", String(!freestyle));
+  freestyleBtn.classList.toggle(
+    "selected",
+    freestyle
+  );
 
-  scoreValueEl.textContent = "0";
-  comboCountEl.textContent = "0";
+  beatRushBtn.classList.toggle(
+    "selected",
+    !freestyle
+  );
+
+  freestyleBtn.setAttribute(
+    "aria-pressed",
+    String(freestyle)
+  );
+
+  beatRushBtn.setAttribute(
+    "aria-pressed",
+    String(!freestyle)
+  );
+
+  scoreValueEl.textContent =
+    "0";
+
+  comboCountEl.textContent =
+    "0";
 
   clearGameMessage();
+
 
   if (freestyle) {
     modeDescriptionEl.textContent =
       "No rules. Just move, hit the pads, and build a combo.";
 
-    scoreLabelEl.textContent = "HITS";
-    timeStatEl.classList.add("hidden");
+    scoreLabelEl.textContent =
+      "HITS";
 
-    startBtn.textContent = "Start camera";
+    timeStatEl.classList.add(
+      "hidden"
+    );
+
+    startBtn.textContent =
+      "Start camera";
   } else {
     modeDescriptionEl.textContent =
       "You have 30 seconds. Hit the glowing drum before the target changes.";
 
-    scoreLabelEl.textContent = "SCORE";
-    timeValueEl.textContent = "30";
-    timeStatEl.classList.remove("hidden");
+    scoreLabelEl.textContent =
+      "SCORE";
 
-    startBtn.textContent = "Start Beat Rush";
+    timeValueEl.textContent =
+      "30";
+
+    timeStatEl.classList.remove(
+      "hidden"
+    );
+
+    startBtn.textContent =
+      "Start Beat Rush";
   }
 }
+
 
 function resetStats() {
   totalHits = 0;
+
   score = 0;
+
   combo = 0;
+
   lastHitAt = 0;
+
   misses = 0;
 
-  scoreValueEl.textContent = "0";
-  comboCountEl.textContent = "0";
+  scoreValueEl.textContent =
+    "0";
 
-  if (gameMode === "beatRush") {
-    timeValueEl.textContent = "30";
+  comboCountEl.textContent =
+    "0";
+
+  if (
+    gameMode ===
+    "beatRush"
+  ) {
+    timeValueEl.textContent =
+      "30";
   }
 }
 
+
 function lockModes(locked) {
-  freestyleBtn.disabled = locked;
-  beatRushBtn.disabled = locked;
+  freestyleBtn.disabled =
+    locked;
+
+  beatRushBtn.disabled =
+    locked;
 }
 
-function showGameMessage(text, type = "ready") {
-  gameMessageEl.textContent = text;
+
+function showGameMessage(
+  text,
+  type = "ready"
+) {
+  gameMessageEl.textContent =
+    text;
 
   gameMessageEl.className =
     `game-message ${type}`;
 
   void gameMessageEl.offsetWidth;
 
-  gameMessageEl.classList.add("show");
+  gameMessageEl.classList.add(
+    "show"
+  );
 }
+
 
 function clearGameMessage() {
-  gameMessageEl.textContent = "";
-  gameMessageEl.className = "game-message";
+  gameMessageEl.textContent =
+    "";
+
+  gameMessageEl.className =
+    "game-message";
 }
 
+
 function popCombo() {
-  const stat = comboCountEl.closest(".stat");
+  const stat =
+    comboCountEl.closest(
+      ".stat"
+    );
 
   if (!stat) return;
 
-  stat.classList.remove("combo-pop");
+  stat.classList.remove(
+    "combo-pop"
+  );
 
   void stat.offsetWidth;
 
-  stat.classList.add("combo-pop");
+  stat.classList.add(
+    "combo-pop"
+  );
 }
 
+
 function syncCanvas() {
-  const width = video.videoWidth || 1280;
-  const height = video.videoHeight || 720;
+  const width =
+    video.videoWidth ||
+    1280;
+
+  const height =
+    video.videoHeight ||
+    720;
 
   if (
     canvas.width !== width ||
@@ -209,10 +373,17 @@ function syncCanvas() {
   }
 }
 
+
+/* =========================
+   MEDIAPIPE
+========================= */
+
 async function ensureTracker() {
   if (handLandmarker) return;
 
-  loadingBadge.classList.remove("hidden");
+  loadingBadge.classList.remove(
+    "hidden"
+  );
 
   setStatus(
     "Loading the hand-tracking model…"
@@ -225,25 +396,37 @@ async function ensureTracker() {
 
   const options = {
     runningMode: "VIDEO",
+
     numHands: 2,
-    minHandDetectionConfidence: 0.55,
-    minHandPresenceConfidence: 0.5,
-    minTrackingConfidence: 0.5
+
+    minHandDetectionConfidence:
+      0.55,
+
+    minHandPresenceConfidence:
+      0.5,
+
+    minTrackingConfidence:
+      0.5
   };
+
 
   try {
     handLandmarker =
-      await HandLandmarker.createFromOptions(
-        vision,
-        {
-          ...options,
+      await HandLandmarker
+        .createFromOptions(
+          vision,
+          {
+            ...options,
 
-          baseOptions: {
-            modelAssetPath: MODEL_URL,
-            delegate: "GPU"
+            baseOptions: {
+              modelAssetPath:
+                MODEL_URL,
+
+              delegate:
+                "GPU"
+            }
           }
-        }
-      );
+        );
   } catch (error) {
     console.warn(
       "GPU unavailable; using CPU.",
@@ -251,20 +434,29 @@ async function ensureTracker() {
     );
 
     handLandmarker =
-      await HandLandmarker.createFromOptions(
-        vision,
-        {
-          ...options,
+      await HandLandmarker
+        .createFromOptions(
+          vision,
+          {
+            ...options,
 
-          baseOptions: {
-            modelAssetPath: MODEL_URL
+            baseOptions: {
+              modelAssetPath:
+                MODEL_URL
+            }
           }
-        }
-      );
+        );
   }
 
-  loadingBadge.classList.add("hidden");
+  loadingBadge.classList.add(
+    "hidden"
+  );
 }
+
+
+/* =========================
+   AUDIO ENGINE
+========================= */
 
 function ensureAudio() {
   if (!audioContext) {
@@ -277,7 +469,8 @@ function ensureAudio() {
 
     const frames =
       Math.floor(
-        audioContext.sampleRate * 0.35
+        audioContext.sampleRate *
+        0.45
       );
 
     noiseBuffer =
@@ -288,7 +481,9 @@ function ensureAudio() {
       );
 
     const data =
-      noiseBuffer.getChannelData(0);
+      noiseBuffer.getChannelData(
+        0
+      );
 
     for (
       let i = 0;
@@ -300,12 +495,15 @@ function ensureAudio() {
     }
   }
 
+
   if (
-    audioContext.state === "suspended"
+    audioContext.state ===
+    "suspended"
   ) {
     audioContext.resume();
   }
 }
+
 
 function fade(
   gain,
@@ -313,23 +511,35 @@ function fade(
   peak,
   duration
 ) {
-  gain.gain.setValueAtTime(
-    0.0001,
-    now
-  );
+  gain.gain
+    .cancelScheduledValues(
+      now
+    );
+
+  gain.gain
+    .setValueAtTime(
+      0.0001,
+      now
+    );
 
   gain.gain
     .exponentialRampToValueAtTime(
-      peak,
+      Math.max(
+        0.0002,
+        peak
+      ),
+
       now + 0.006
     );
 
   gain.gain
     .exponentialRampToValueAtTime(
       0.0001,
+
       now + duration
     );
 }
+
 
 function tone(
   startHz,
@@ -344,22 +554,29 @@ function tone(
     audioContext.currentTime;
 
   const osc =
-    audioContext.createOscillator();
+    audioContext
+      .createOscillator();
 
   const gain =
-    audioContext.createGain();
+    audioContext
+      .createGain();
 
-  osc.type = type;
+  osc.type =
+    type;
 
-  osc.frequency.setValueAtTime(
-    startHz,
-    now
-  );
+  osc.frequency
+    .setValueAtTime(
+      startHz,
+      now
+    );
 
   osc.frequency
     .exponentialRampToValueAtTime(
       endHz,
-      now + duration * 0.75
+
+      now +
+        duration *
+        0.75
     );
 
   fade(
@@ -378,14 +595,18 @@ function tone(
   osc.start(now);
 
   osc.stop(
-    now + duration + 0.03
+    now +
+      duration +
+      0.03
   );
 }
+
 
 function noiseHit(
   cutoff,
   peak,
-  duration
+  duration,
+  filterType = "highpass"
 ) {
   ensureAudio();
 
@@ -393,19 +614,22 @@ function noiseHit(
     audioContext.currentTime;
 
   const source =
-    audioContext.createBufferSource();
+    audioContext
+      .createBufferSource();
 
   const filter =
-    audioContext.createBiquadFilter();
+    audioContext
+      .createBiquadFilter();
 
   const gain =
-    audioContext.createGain();
+    audioContext
+      .createGain();
 
   source.buffer =
     noiseBuffer;
 
   filter.type =
-    "highpass";
+    filterType;
 
   filter.frequency.value =
     cutoff;
@@ -427,52 +651,221 @@ function noiseHit(
   source.start(now);
 
   source.stop(
-    now + duration + 0.03
+    now +
+      duration +
+      0.03
   );
 }
 
-const sounds = {
-  kick: () =>
-    tone(
-      145,
-      48,
-      0.95,
-      0.24
-    ),
 
-  tom: () =>
-    tone(
-      210,
-      125,
-      0.62,
-      0.22
-    ),
+/* =========================
+   DRUM KITS
+========================= */
 
-  snare: () => {
-    noiseHit(
-      1200,
-      0.55,
-      0.14
-    );
+const drumKits = {
 
-    tone(
-      185,
-      150,
-      0.28,
-      0.11,
-      "triangle"
-    );
+  classic: {
+
+    kick: () =>
+      tone(
+        145,
+        48,
+        0.9,
+        0.24
+      ),
+
+    snare: () => {
+      noiseHit(
+        1200,
+        0.5,
+        0.14
+      );
+
+      tone(
+        185,
+        150,
+        0.25,
+        0.11,
+        "triangle"
+      );
+    },
+
+    tom: () =>
+      tone(
+        210,
+        125,
+        0.6,
+        0.22
+      ),
+
+    hihat: () =>
+      noiseHit(
+        5500,
+        0.26,
+        0.075
+      )
   },
 
-  hihat: () =>
-    noiseHit(
-      5500,
-      0.28,
-      0.075
-    )
+
+  rock: {
+
+    kick: () => {
+      tone(
+        125,
+        42,
+        0.95,
+        0.3
+      );
+
+      tone(
+        72,
+        45,
+        0.28,
+        0.18
+      );
+    },
+
+    snare: () => {
+      noiseHit(
+        900,
+        0.68,
+        0.18
+      );
+
+      tone(
+        215,
+        145,
+        0.3,
+        0.14,
+        "triangle"
+      );
+    },
+
+    tom: () =>
+      tone(
+        190,
+        88,
+        0.78,
+        0.3
+      ),
+
+    hihat: () =>
+      noiseHit(
+        4200,
+        0.38,
+        0.1
+      )
+  },
+
+
+  electronic: {
+
+    kick: () =>
+      tone(
+        100,
+        32,
+        0.95,
+        0.38
+      ),
+
+    snare: () => {
+      noiseHit(
+        2600,
+        0.42,
+        0.09
+      );
+
+      tone(
+        430,
+        175,
+        0.2,
+        0.09,
+        "square"
+      );
+    },
+
+    tom: () =>
+      tone(
+        340,
+        105,
+        0.6,
+        0.28,
+        "sine"
+      ),
+
+    hihat: () =>
+      noiseHit(
+        7000,
+        0.3,
+        0.055
+      )
+  },
+
+
+  lofi: {
+
+    kick: () =>
+      tone(
+        105,
+        48,
+        0.62,
+        0.3
+      ),
+
+    snare: () => {
+      noiseHit(
+        1800,
+        0.32,
+        0.18,
+        "lowpass"
+      );
+
+      tone(
+        155,
+        120,
+        0.15,
+        0.14,
+        "triangle"
+      );
+    },
+
+    tom: () =>
+      tone(
+        165,
+        95,
+        0.42,
+        0.28
+      ),
+
+    hihat: () =>
+      noiseHit(
+        2800,
+        0.18,
+        0.09
+      )
+  }
 };
 
-function findPad(x, y) {
+
+function playDrum(
+  padId
+) {
+  const kit =
+    drumKits[selectedKit] ||
+    drumKits.classic;
+
+  kit[padId]?.();
+}
+
+
+/* =========================
+   PAD / HIT LOGIC
+========================= */
+
+function findPad(
+  x,
+  y
+) {
   return pads.find(
     (pad) =>
       x >= pad.x1 &&
@@ -482,13 +875,15 @@ function findPad(x, y) {
   );
 }
 
+
 function registerBeatRushHit(
   pad,
   now
 ) {
   if (
     !targetPad ||
-    pad.id !== targetPad.id
+    pad.id !==
+      targetPad.id
   ) {
     combo = 0;
 
@@ -503,15 +898,19 @@ function registerBeatRushHit(
     return;
   }
 
+
   const reaction =
-    now - targetStartedAt;
+    now -
+    targetStartedAt;
 
   combo += 1;
+
 
   const base =
     reaction <= 550
       ? 150
       : 100;
+
 
   const bonus =
     Math.min(
@@ -519,10 +918,14 @@ function registerBeatRushHit(
       100
     );
 
+
   const earned =
-    base + bonus;
+    base +
+    bonus;
+
 
   score += earned;
+
 
   scoreValueEl.textContent =
     String(score);
@@ -531,6 +934,7 @@ function registerBeatRushHit(
     String(combo);
 
   popCombo();
+
 
   showGameMessage(
     `${
@@ -544,17 +948,23 @@ function registerBeatRushHit(
       : "good"
   );
 
-  targetPad = null;
+
+  targetPad =
+    null;
 
   nextTargetAt =
-    now + TARGET_GAP;
+    now +
+    TARGET_GAP;
 }
+
 
 function hitPad(
   pad,
   source = "camera"
 ) {
-  sounds[pad.id]();
+  playDrum(
+    pad.id
+  );
 
   const now =
     performance.now();
@@ -562,10 +972,14 @@ function hitPad(
   pad.flashUntil =
     now + 150;
 
+
   if (
-    gameMode === "beatRush"
+    gameMode ===
+    "beatRush"
   ) {
-    if (beatRushActive) {
+    if (
+      beatRushActive
+    ) {
       registerBeatRushHit(
         pad,
         now
@@ -575,14 +989,23 @@ function hitPad(
     return;
   }
 
+
   totalHits += 1;
 
+
   combo =
-    now - lastHitAt < 720
+    now -
+      lastHitAt <
+    720
+
       ? combo + 1
+
       : 1;
 
-  lastHitAt = now;
+
+  lastHitAt =
+    now;
+
 
   scoreValueEl.textContent =
     String(totalHits);
@@ -590,35 +1013,66 @@ function hitPad(
   comboCountEl.textContent =
     String(combo);
 
+
   popCombo();
 
+
   if (
-    source === "keyboard"
+    source ===
+    "keyboard"
   ) {
     setStatus(
-      `${pad.label} — keyboard test`
+      `${pad.label} — ${KIT_LABELS[selectedKit]} kit keyboard test`
     );
   }
 }
 
-function chooseTarget(now) {
-  if (!beatRushActive) return;
+
+/* =========================
+   BEAT RUSH
+========================= */
+
+function chooseTarget(
+  now
+) {
+  if (
+    !beatRushActive
+  ) {
+    return;
+  }
+
+
+  const choices =
+    pads.filter(
+      (pad) =>
+        pad.id !==
+        targetPad?.id
+    );
+
 
   targetPad =
-    pads[
+    choices[
       Math.floor(
         Math.random() *
-        pads.length
+        choices.length
       )
-    ];
+    ] ||
+    pads[0];
 
-  targetStartedAt = now;
+
+  targetStartedAt =
+    now;
+
 
   targetExpiresAt =
-    now + TARGET_TIME;
+    now +
+    TARGET_TIME;
 }
 
-function missTarget(now) {
+
+function missTarget(
+  now
+) {
   misses += 1;
 
   combo = 0;
@@ -631,74 +1085,110 @@ function missTarget(now) {
     "miss"
   );
 
-  targetPad = null;
+  targetPad =
+    null;
 
   nextTargetAt =
-    now + TARGET_GAP;
+    now +
+    TARGET_GAP;
 }
+
 
 function beginCountdown() {
   resetStats();
 
-  countdownActive = true;
-  beatRushActive = false;
-  targetPad = null;
+  countdownActive =
+    true;
+
+  beatRushActive =
+    false;
+
+  targetPad =
+    null;
+
 
   countdownEndAt =
-    performance.now() + 3000;
+    performance.now() +
+    3000;
+
 
   lastCountdownNumber =
     null;
 
-  startBtn.disabled = true;
+
+  startBtn.disabled =
+    true;
+
 
   startBtn.textContent =
     "Get ready…";
 
+
   setStatus(
-    "Beat Rush starts in 3 seconds."
+    `Beat Rush starts in 3 seconds — ${KIT_LABELS[selectedKit]} kit.`
   );
 }
 
-function startBeatRush(now) {
-  countdownActive = false;
-  beatRushActive = true;
+
+function startBeatRush(
+  now
+) {
+  countdownActive =
+    false;
+
+  beatRushActive =
+    true;
+
 
   gameEndsAt =
-    now + GAME_TIME;
+    now +
+    GAME_TIME;
 
-  nextTargetAt = now;
+
+  nextTargetAt =
+    now;
+
 
   startBtn.textContent =
     "Beat Rush running";
 
+
   timeValueEl.textContent =
     "30";
+
 
   showGameMessage(
     "GO!",
     "ready"
   );
 
+
   setStatus(
-    "Beat Rush — hit the glowing drum before it changes."
+    `Beat Rush — ${KIT_LABELS[selectedKit]} kit. Hit the glowing drum.`
   );
 }
 
+
 function endBeatRush() {
-  beatRushActive = false;
+  beatRushActive =
+    false;
 
-  countdownActive = false;
+  countdownActive =
+    false;
 
-  targetPad = null;
+  targetPad =
+    null;
+
 
   timeValueEl.textContent =
     "0";
+
 
   showGameMessage(
     `TIME! ${score} PTS`,
     "ready"
   );
+
 
   setStatus(
     `Beat Rush finished — ${score} points, ${misses} miss${
@@ -708,28 +1198,44 @@ function endBeatRush() {
     }.`
   );
 
-  startBtn.disabled = false;
+
+  startBtn.disabled =
+    false;
+
 
   startBtn.textContent =
     "Play again";
 }
 
-function updateGame(now) {
+
+function updateGame(
+  now
+) {
   if (
-    gameMode !== "beatRush"
+    gameMode !==
+    "beatRush"
   ) {
     return;
   }
 
-  if (countdownActive) {
-    const remaining =
-      countdownEndAt - now;
 
-    if (remaining > 0) {
+  if (
+    countdownActive
+  ) {
+    const remaining =
+      countdownEndAt -
+      now;
+
+
+    if (
+      remaining > 0
+    ) {
       const number =
         Math.ceil(
-          remaining / 1000
+          remaining /
+          1000
         );
+
 
       if (
         number !==
@@ -747,25 +1253,37 @@ function updateGame(now) {
       return;
     }
 
-    startBeatRush(now);
+
+    startBeatRush(
+      now
+    );
   }
 
-  if (!beatRushActive) {
+
+  if (
+    !beatRushActive
+  ) {
     return;
   }
 
+
   const remainingMs =
-    gameEndsAt - now;
+    gameEndsAt -
+    now;
+
 
   timeValueEl.textContent =
     String(
       Math.max(
         0,
+
         Math.ceil(
-          remainingMs / 1000
+          remainingMs /
+          1000
         )
       )
     );
+
 
   if (
     remainingMs <= 0
@@ -775,26 +1293,46 @@ function updateGame(now) {
     return;
   }
 
+
   if (
     targetPad &&
-    now >= targetExpiresAt
+    now >=
+      targetExpiresAt
   ) {
-    missTarget(now);
+    missTarget(
+      now
+    );
   }
+
 
   if (
     !targetPad &&
-    now >= nextTargetAt
+    now >=
+      nextTargetAt
   ) {
-    chooseTarget(now);
+    chooseTarget(
+      now
+    );
   }
 }
 
-function drawPads(now) {
-  const w = canvas.width;
-  const h = canvas.height;
+
+/* =========================
+   DRAW DRUMS
+========================= */
+
+function drawPads(
+  now
+) {
+  const w =
+    canvas.width;
+
+  const h =
+    canvas.height;
+
 
   const colors = {
+
     kick: [
       "rgba(239,68,68,.30)",
       "rgba(248,113,113,.95)",
@@ -820,50 +1358,79 @@ function drawPads(now) {
     ]
   };
 
-  for (const pad of pads) {
+
+  for (
+    const pad
+    of pads
+  ) {
     const x =
-      pad.x1 * w;
+      pad.x1 *
+      w;
 
     const y =
-      pad.y1 * h;
+      pad.y1 *
+      h;
+
 
     const width =
-      (pad.x2 - pad.x1) * w;
+      (
+        pad.x2 -
+        pad.x1
+      ) * w;
+
 
     const height =
-      (pad.y2 - pad.y1) * h;
+      (
+        pad.y2 -
+        pad.y1
+      ) * h;
+
 
     const cx =
-      x + width / 2;
+      x +
+      width / 2;
 
     const cy =
-      y + height / 2;
+      y +
+      height / 2;
+
 
     const rx =
-      width * 0.46;
+      width *
+      0.46;
 
     const ry =
-      height * 0.32;
+      height *
+      0.32;
+
 
     const active =
-      now < pad.flashUntil;
+      now <
+      pad.flashUntil;
+
 
     const target =
       beatRushActive &&
       targetPad?.id ===
         pad.id;
 
+
     const [
       main,
       border,
       glow
     ] =
-      colors[pad.id];
+      colors[
+        pad.id
+      ];
+
 
     ctx.save();
 
+
     ctx.shadowColor =
       glow;
+
 
     ctx.shadowBlur =
       target
@@ -872,48 +1439,72 @@ function drawPads(now) {
           ? 45
           : 16;
 
-    if (target) {
+
+    if (
+      target
+    ) {
       const pulse =
         0.5 +
         Math.sin(
           now / 95
         ) *
-          0.5;
+        0.5;
+
 
       ctx.beginPath();
+
 
       ctx.ellipse(
         cx,
         cy,
+
         rx *
-          (1.07 +
-            pulse * 0.03),
+          (
+            1.07 +
+            pulse *
+              0.03
+          ),
+
         ry *
-          (1.14 +
-            pulse * 0.04),
+          (
+            1.14 +
+            pulse *
+              0.04
+          ),
+
         0,
         0,
         Math.PI * 2
       );
+
 
       ctx.strokeStyle =
         `rgba(
           255,
           255,
           255,
-          ${0.6 + pulse * 0.35}
+          ${
+            0.6 +
+            pulse *
+              0.35
+          }
         )`;
+
 
       ctx.lineWidth =
         Math.max(
           4,
-          w * 0.003
+          w *
+          0.003
         );
+
 
       ctx.stroke();
     }
 
+
     ctx.beginPath();
+
 
     ctx.ellipse(
       cx,
@@ -925,68 +1516,105 @@ function drawPads(now) {
       Math.PI * 2
     );
 
+
     ctx.fillStyle =
-      active || target
+      active ||
+      target
+
         ? border
+
         : main;
+
 
     ctx.fill();
 
+
     ctx.lineWidth =
-      active || target
+      active ||
+      target
+
         ? Math.max(
             6,
-            w * 0.004
+            w *
+            0.004
           )
+
         : Math.max(
             3,
-            w * 0.002
+            w *
+            0.002
           );
+
 
     ctx.strokeStyle =
       target
         ? "#fff"
         : border;
 
+
     ctx.stroke();
+
 
     ctx.beginPath();
 
+
     ctx.ellipse(
       cx,
-      cy - ry * 0.05,
-      rx * 0.8,
-      ry * 0.7,
+
+      cy -
+        ry *
+        0.05,
+
+      rx *
+        0.8,
+
+      ry *
+        0.7,
+
       0,
       0,
       Math.PI * 2
     );
 
+
     ctx.fillStyle =
-      active || target
+      active ||
+      target
+
         ? "rgba(255,255,255,.24)"
+
         : "rgba(5,8,15,.42)";
+
 
     ctx.fill();
 
-    ctx.shadowBlur = 0;
+
+    ctx.shadowBlur =
+      0;
+
 
     ctx.fillStyle =
       "#fff";
 
+
     ctx.textAlign =
       "center";
+
 
     ctx.textBaseline =
       "middle";
 
+
     ctx.font =
       `900 ${Math.max(
         16,
+
         Math.floor(
-          w * 0.017
+          w *
+          0.017
         )
       )}px system-ui`;
+
 
     ctx.fillText(
       pad.label,
@@ -994,39 +1622,64 @@ function drawPads(now) {
       cy
     );
 
-    if (target) {
+
+    if (
+      target
+    ) {
       ctx.font =
         `900 ${Math.max(
           12,
+
           Math.floor(
-            w * 0.011
+            w *
+            0.011
           )
         )}px system-ui`;
+
 
       ctx.fillText(
         "HIT ME!",
         cx,
-        cy - ry * 0.82
+
+        cy -
+          ry *
+          0.82
       );
-    } else if (active) {
+
+    } else if (
+      active
+    ) {
+
       ctx.font =
         `900 ${Math.max(
           11,
+
           Math.floor(
-            w * 0.01
+            w *
+            0.01
           )
         )}px system-ui`;
+
 
       ctx.fillText(
         "HIT!",
         cx,
-        cy - ry * 0.72
+
+        cy -
+          ry *
+          0.72
       );
     }
+
 
     ctx.restore();
   }
 }
+
+
+/* =========================
+   DRAW HAND
+========================= */
 
 function drawHand(
   landmarks
@@ -1036,6 +1689,7 @@ function drawHand(
 
   const h =
     canvas.height;
+
 
   const lines = [
     [0, 1],
@@ -1066,14 +1720,18 @@ function drawHand(
     [0, 17]
   ];
 
+
   ctx.lineWidth =
     Math.max(
       2,
-      w * 0.0025
+      w *
+      0.0025
     );
+
 
   ctx.strokeStyle =
     "rgba(165,180,252,.82)";
+
 
   for (
     const [a, b]
@@ -1081,32 +1739,53 @@ function drawHand(
   ) {
     ctx.beginPath();
 
+
     ctx.moveTo(
-      (1 -
-        landmarks[a].x) *
-        w,
-      landmarks[a].y * h
+      (
+        1 -
+        landmarks[a].x
+      ) * w,
+
+      landmarks[a].y *
+      h
     );
 
+
     ctx.lineTo(
-      (1 -
-        landmarks[b].x) *
-        w,
-      landmarks[b].y * h
+      (
+        1 -
+        landmarks[b].x
+      ) * w,
+
+      landmarks[b].y *
+      h
     );
+
 
     ctx.stroke();
   }
 
+
   landmarks.forEach(
-    (point, i) => {
+    (
+      point,
+      i
+    ) => {
+
       const x =
-        (1 - point.x) * w;
+        (
+          1 -
+          point.x
+        ) * w;
+
 
       const y =
-        point.y * h;
+        point.y *
+        h;
+
 
       ctx.beginPath();
+
 
       ctx.arc(
         x,
@@ -1115,18 +1794,23 @@ function drawHand(
         i === 8
           ? Math.max(
               7,
-              w * 0.007
+              w *
+              0.007
             )
           : Math.max(
               3,
-              w * 0.0035
+              w *
+              0.0035
             ),
 
         0,
         Math.PI * 2
       );
 
-      if (i === 8) {
+
+      if (
+        i === 8
+      ) {
         ctx.save();
 
         ctx.shadowColor =
@@ -1151,6 +1835,11 @@ function drawHand(
   );
 }
 
+
+/* =========================
+   HAND HIT DETECTION
+========================= */
+
 function processHandHits(
   result,
   now
@@ -1160,166 +1849,268 @@ function processHandHits(
       sensitivityEl.value
     );
 
-  result.landmarks.forEach(
-    (
-      landmarks,
-      i
-    ) => {
-      const tip =
-        landmarks[8];
 
-      const x =
-        1 - tip.x;
+  result.landmarks
+    .forEach(
+      (
+        landmarks,
+        i
+      ) => {
 
-      const y =
-        tip.y;
+        const tip =
+          landmarks[8];
 
-      const handedness =
-        result.handedness?.[i]?.[0]
-          ?.categoryName ??
-        result.handedness?.[i]?.[0]
-          ?.displayName ??
-        `hand-${i}`;
 
-      const previous =
-        handState.get(
-          handedness
-        ) ?? {
-          y,
-          time: now,
-          cooldownUntil: 0
-        };
+        const x =
+          1 -
+          tip.x;
 
-      const dt =
-        Math.max(
-          0.001,
-          (now -
-            previous.time) /
+
+        const y =
+          tip.y;
+
+
+        const handedness =
+          result
+            .handedness
+            ?.[i]
+            ?.[0]
+            ?.categoryName
+
+          ??
+
+          result
+            .handedness
+            ?.[i]
+            ?.[0]
+            ?.displayName
+
+          ??
+
+          `hand-${i}`;
+
+
+        const previous =
+          handState.get(
+            handedness
+          )
+
+          ?? {
+            y,
+            time: now,
+            cooldownUntil: 0
+          };
+
+
+        const dt =
+          Math.max(
+            0.001,
+
+            (
+              now -
+              previous.time
+            ) /
             1000
+          );
+
+
+        const downwardSpeed =
+          (
+            y -
+            previous.y
+          ) /
+          dt;
+
+
+        const pad =
+          findPad(
+            x,
+            y
+          );
+
+
+        const crossed =
+          pad &&
+
+          previous.y <
+            pad.y1 &&
+
+          y >=
+            pad.y1 &&
+
+          y <=
+            pad.y2 &&
+
+          downwardSpeed >=
+            sensitivity;
+
+
+        if (
+          crossed &&
+
+          now >=
+            previous
+              .cooldownUntil
+        ) {
+          hitPad(
+            pad
+          );
+
+
+          previous.cooldownUntil =
+            now +
+            145;
+        }
+
+
+        previous.y =
+          y;
+
+
+        previous.time =
+          now;
+
+
+        handState.set(
+          handedness,
+          previous
         );
-
-      const downwardSpeed =
-        (y -
-          previous.y) /
-        dt;
-
-      const pad =
-        findPad(x, y);
-
-      const crossed =
-        pad &&
-        previous.y <
-          pad.y1 &&
-        y >= pad.y1 &&
-        y <= pad.y2 &&
-        downwardSpeed >=
-          sensitivity;
-
-      if (
-        crossed &&
-        now >=
-          previous.cooldownUntil
-      ) {
-        hitPad(pad);
-
-        previous.cooldownUntil =
-          now + 145;
       }
-
-      previous.y = y;
-
-      previous.time =
-        now;
-
-      handState.set(
-        handedness,
-        previous
-      );
-    }
-  );
+    );
 }
 
+
+/* =========================
+   RENDER LOOP
+========================= */
+
 function renderFrame() {
-  if (!isRunning) return;
+  if (
+    !isRunning
+  ) {
+    return;
+  }
+
 
   syncCanvas();
+
 
   const now =
     performance.now();
 
-  updateGame(now);
+
+  updateGame(
+    now
+  );
+
 
   ctx.clearRect(
     0,
     0,
+
     canvas.width,
     canvas.height
   );
 
-  drawPads(now);
+
+  drawPads(
+    now
+  );
+
 
   if (
     video.readyState >= 2 &&
+
     video.currentTime !==
       lastVideoTime
   ) {
+
     try {
       const result =
-        handLandmarker.detectForVideo(
-          video,
-          now
-        );
+        handLandmarker
+          .detectForVideo(
+            video,
+            now
+          );
+
 
       lastVideoTime =
         video.currentTime;
 
+
       if (
-        result.landmarks?.length
+        result
+          .landmarks
+          ?.length
       ) {
+
         processHandHits(
           result,
           now
         );
 
+
         if (
           showHandsEl.checked
         ) {
-          result.landmarks
+          result
+            .landmarks
             .forEach(
               drawHand
             );
         }
 
+
         if (
           gameMode ===
-            "freestyle" ||
-          (!beatRushActive &&
-            !countdownActive)
+            "freestyle"
+
+          ||
+
+          (
+            !beatRushActive &&
+            !countdownActive
+          )
         ) {
+
           setStatus(
             `${
-              result.landmarks.length
+              result
+                .landmarks
+                .length
             } hand${
-              result.landmarks.length === 1
+              result
+                .landmarks
+                .length === 1
                 ? ""
                 : "s"
-            } detected — strike downward through a pad.`
+            } detected — ${KIT_LABELS[selectedKit]} kit.`
           );
         }
+
       } else if (
         gameMode ===
-          "freestyle" ||
-        (!beatRushActive &&
-          !countdownActive)
+          "freestyle"
+
+        ||
+
+        (
+          !beatRushActive &&
+          !countdownActive
+        )
       ) {
+
         setStatus(
           "Show your hands to the camera, then strike downward through a pad."
         );
       }
+
     } catch (error) {
+
       console.error(
         error
       );
+
 
       setStatus(
         "Tracking had a problem. Stop the camera and try again."
@@ -1327,16 +2118,29 @@ function renderFrame() {
     }
   }
 
+
   if (
-    gameMode === "freestyle" &&
-    combo > 0 &&
-    now - lastHitAt > 1300
+    gameMode ===
+      "freestyle"
+
+    &&
+
+    combo > 0
+
+    &&
+
+    now -
+      lastHitAt >
+      1300
   ) {
+
     combo = 0;
+
 
     comboCountEl.textContent =
       "0";
   }
+
 
   animationId =
     requestAnimationFrame(
@@ -1344,123 +2148,187 @@ function renderFrame() {
     );
 }
 
+
+/* =========================
+   CAMERA
+========================= */
+
 async function startCamera() {
+
   if (
     isRunning &&
+
     gameMode ===
       "beatRush" &&
+
     !beatRushActive &&
+
     !countdownActive
   ) {
+
     beginCountdown();
 
     return;
   }
 
-  if (isRunning) return;
+
+  if (
+    isRunning
+  ) {
+    return;
+  }
+
 
   startBtn.disabled =
     true;
 
-  loadingBadge.classList.remove(
-    "hidden"
-  );
+
+  loadingBadge
+    .classList
+    .remove(
+      "hidden"
+    );
+
 
   try {
+
     ensureAudio();
+
 
     await ensureTracker();
 
+
     stream =
-      await navigator.mediaDevices
+      await navigator
+        .mediaDevices
         .getUserMedia({
           video: {
+
             facingMode:
               "user",
 
             width: {
-              ideal: 1280
+              ideal:
+                1280
             },
 
             height: {
-              ideal: 720
+              ideal:
+                720
             }
           },
 
-          audio: false
+          audio:
+            false
         });
+
 
     video.srcObject =
       stream;
 
+
     await video.play();
+
 
     syncCanvas();
 
-    emptyState.classList.add(
-      "hidden"
-    );
 
-    loadingBadge.classList.add(
-      "hidden"
-    );
+    emptyState
+      .classList
+      .add(
+        "hidden"
+      );
+
+
+    loadingBadge
+      .classList
+      .add(
+        "hidden"
+      );
+
 
     stopBtn.disabled =
       false;
 
-    isRunning = true;
+
+    isRunning =
+      true;
+
 
     handState.clear();
+
 
     lastVideoTime =
       -1;
 
-    lockModes(true);
+
+    lockModes(
+      true
+    );
+
 
     resetStats();
+
 
     if (
       gameMode ===
       "beatRush"
     ) {
+
       beginCountdown();
+
     } else {
+
       startBtn.textContent =
         "Camera running";
 
+
       setStatus(
-        "Freestyle — lift your fingertips above a pad and strike down."
+        `Freestyle — ${KIT_LABELS[selectedKit]} kit. Strike downward through a pad.`
       );
     }
 
+
     renderFrame();
+
   } catch (error) {
+
     console.error(
       error
     );
 
-    loadingBadge.classList.add(
-      "hidden"
-    );
+
+    loadingBadge
+      .classList
+      .add(
+        "hidden"
+      );
+
 
     startBtn.disabled =
       false;
+
 
     if (
       error?.name ===
       "NotAllowedError"
     ) {
+
       setStatus(
         "Camera permission was blocked. Allow camera access and try again."
       );
+
     } else if (
       error?.name ===
       "NotFoundError"
     ) {
+
       setStatus(
         "No camera was found on this device."
       );
+
     } else {
+
       setStatus(
         "Could not start AirDrums. Try again."
       );
@@ -1468,26 +2336,41 @@ async function startCamera() {
   }
 }
 
+
 function stopCamera() {
-  isRunning = false;
+
+  isRunning =
+    false;
+
 
   countdownActive =
     false;
 
+
   beatRushActive =
     false;
 
-  targetPad = null;
 
-  if (animationId) {
+  targetPad =
+    null;
+
+
+  if (
+    animationId
+  ) {
     cancelAnimationFrame(
       animationId
     );
   }
 
-  animationId = null;
 
-  if (stream) {
+  animationId =
+    null;
+
+
+  if (
+    stream
+  ) {
     stream
       .getTracks()
       .forEach(
@@ -1495,94 +2378,167 @@ function stopCamera() {
           track.stop()
       );
 
-    stream = null;
+
+    stream =
+      null;
   }
+
 
   video.srcObject =
     null;
 
+
   handState.clear();
+
 
   ctx.clearRect(
     0,
     0,
+
     canvas.width,
     canvas.height
   );
+
 
   drawPads(
     performance.now()
   );
 
-  emptyState.classList.remove(
-    "hidden"
-  );
 
-  loadingBadge.classList.add(
-    "hidden"
-  );
+  emptyState
+    .classList
+    .remove(
+      "hidden"
+    );
+
+
+  loadingBadge
+    .classList
+    .add(
+      "hidden"
+    );
+
 
   stopBtn.disabled =
     true;
 
-  lockModes(false);
+
+  lockModes(
+    false
+  );
+
 
   resetStats();
 
+
   startBtn.disabled =
     false;
+
 
   if (
     gameMode ===
     "beatRush"
   ) {
+
     startBtn.textContent =
       "Start Beat Rush";
 
+
     setStatus(
-      "Camera is off. Beat Rush selected."
+      `Camera is off. Beat Rush selected — ${KIT_LABELS[selectedKit]} kit.`
     );
+
   } else {
+
     startBtn.textContent =
       "Start camera";
 
+
     setStatus(
-      "Camera is off. Freestyle selected."
+      `Camera is off. Freestyle selected — ${KIT_LABELS[selectedKit]} kit.`
     );
   }
+
 
   clearGameMessage();
 }
 
-freestyleBtn.addEventListener(
-  "click",
-  () =>
-    setMode(
-      "freestyle"
-    )
-);
 
-beatRushBtn.addEventListener(
-  "click",
-  () =>
-    setMode(
-      "beatRush"
-    )
-);
+/* =========================
+   BUTTON EVENTS
+========================= */
 
-startBtn.addEventListener(
-  "click",
-  startCamera
-);
+freestyleBtn
+  .addEventListener(
+    "click",
 
-stopBtn.addEventListener(
-  "click",
-  stopCamera
-);
+    () =>
+      setMode(
+        "freestyle"
+      )
+  );
+
+
+beatRushBtn
+  .addEventListener(
+    "click",
+
+    () =>
+      setMode(
+        "beatRush"
+      )
+  );
+
+
+startBtn
+  .addEventListener(
+    "click",
+    startCamera
+  );
+
+
+stopBtn
+  .addEventListener(
+    "click",
+    stopCamera
+  );
+
+
+/* =========================
+   DRUM KIT SELECTOR
+========================= */
+
+kitSelect
+  ?.addEventListener(
+    "change",
+
+    () => {
+
+      selectedKit =
+        kitSelect.value
+          in drumKits
+
+          ? kitSelect.value
+
+          : "classic";
+
+
+      setStatus(
+        `${KIT_LABELS[selectedKit]} drum kit selected. Hit A, S, D or F to test it.`
+      );
+    }
+  );
+
+
+/* =========================
+   RESIZE
+========================= */
 
 window.addEventListener(
   "resize",
+
   () => {
+
     if (
       video.videoWidth
     ) {
@@ -1591,70 +2547,110 @@ window.addEventListener(
   }
 );
 
+
+/* =========================
+   KEYBOARD TESTING
+========================= */
+
 window.addEventListener(
   "keydown",
+
   (event) => {
+
     if (
       event.repeat
     ) {
       return;
     }
 
+
     const pad =
       pads.find(
         (item) =>
           item.key ===
-          event.key.toLowerCase()
+          event.key
+            .toLowerCase()
       );
 
-    if (!pad) return;
+
+    if (
+      !pad
+    ) {
+      return;
+    }
+
 
     event.preventDefault();
+
 
     hitPad(
       pad,
       "keyboard"
     );
 
-    if (!isRunning) {
+
+    if (
+      !isRunning
+    ) {
+
       ctx.clearRect(
         0,
         0,
+
         canvas.width,
         canvas.height
       );
+
 
       drawPads(
         performance.now()
       );
 
+
       setTimeout(
         () => {
+
           if (
             !isRunning
           ) {
+
             ctx.clearRect(
               0,
               0,
+
               canvas.width,
               canvas.height
             );
+
 
             drawPads(
               performance.now()
             );
           }
         },
+
         160
       );
     }
   }
 );
 
-canvas.width = 1280;
-canvas.height = 720;
 
-setMode("freestyle");
+/* =========================
+   INITIAL SCREEN
+========================= */
+
+canvas.width =
+  1280;
+
+canvas.height =
+  720;
+
+
+setMode(
+  "freestyle"
+);
+
 
 drawPads(
   performance.now()
