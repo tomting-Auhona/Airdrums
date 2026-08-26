@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Play virtual drums in real time with your hands and webcam."
+    />
+    <title>AirDrums — Real-time Computer Vision Drums</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">REAL-TIME COMPUTER VISION</p>
+          <h1>AirDrums</h1>
+          <p class="tagline">Your hands are the drumsticks.</p>
+        </div>
+
+        <div class="stats" aria-label="Game stats">
+          <div class="stat">
+            <span id="hitCount">0</span>
+            <small>HITS</small>
+          </div>
+          <div class="stat">
+            <span id="comboCount">0</span>
+            <small>COMBO</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-card">
+        <div id="stage" class="stage">
+          <video id="webcam" autoplay playsinline muted></video>
+          <canvas id="overlay"></canvas>
+
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">🥁</div>
+            <h2>Ready to play?</h2>
+            <p>
+              Start the camera, raise your fingertips above a pad, then strike
+              downward through it.
+            </p>
+          </div>
+
+          <div id="loadingBadge" class="loading-badge hidden" role="status">
+            Loading hand tracker…
+          </div>
+        </div>
+
+        <div class="pad-key">
+          <span><kbd>A</kbd> Kick</span>
+          <span><kbd>S</kbd> Snare</span>
+          <span><kbd>D</kbd> Tom</span>
+          <span><kbd>F</kbd> Hi-hat</span>
+        </div>
+      </section>
+
+      <section class="controls">
+        <button id="startBtn" class="primary-btn" type="button">Start camera</button>
+        <button id="stopBtn" class="secondary-btn" type="button" disabled>
+          Stop
+        </button>
+
+        <label class="sensitivity-control">
+          <span>Sensitivity</span>
+          <input
+            id="sensitivity"
+            type="range"
+            min="0.55"
+            max="1.80"
+            value="0.90"
+            step="0.05"
+          />
+        </label>
+
+        <label class="check-control">
+          <input id="showHands" type="checkbox" checked />
+          <span>Show tracking</span>
+        </label>
+      </section>
+
+      <p id="status" class="status" aria-live="polite">
+        Camera is off. You can test sounds with A, S, D and F.
+      </p>
+
+      <section class="how-it-works">
+        <div>
+          <strong>1. Track</strong>
+          <span>MediaPipe finds 21 landmarks on each hand.</span>
+        </div>
+        <div>
+          <strong>2. Detect</strong>
+          <span>AirDrums measures fingertip movement and pad crossings.</span>
+        </div>
+        <div>
+          <strong>3. Play</strong>
+          <span>Web Audio generates the drum sound instantly.</span>
+        </div>
+      </section>
+
+      <p class="privacy-note">
+        Camera frames are processed on your device. AirDrums does not upload or
+        record your video.
+      </p>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
