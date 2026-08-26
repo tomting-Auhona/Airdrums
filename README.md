@@ -61,36 +61,4 @@ playing a sound whenever your hand sits inside a rectangle.
 
 This repository already contains a GitHub Actions deployment workflow.
 
-1. Create a new GitHub repository, for example `airdrums`.
-2. Upload/push all files in this project.
-3. Make sure the default branch is named `main`.
-4. Open **Settings → Pages**.
-5. Under **Build and deployment**, choose **GitHub Actions**.
-6. Push a commit to `main`.
-7. Open the **Actions** tab and let the Pages workflow finish.
-8. GitHub will give you a public URL similar to:
-
-```text
-https://YOUR-USERNAME.github.io/airdrums/
-```
-
-That HTTPS URL can go directly in Linktree.
-
-## Important
-
-Webcam access requires either:
-
-- `https://` in production, or
-- `localhost` while developing.
-
-The visitor will still need to grant camera permission.
-
-## Good next upgrades
-
-- Real drum sample files instead of synthesized sounds.
-- A 30-second score mode.
-- Combo multipliers.
-- Different drum-kit themes.
-- Custom pad positioning/calibration.
-- Record and replay a beat.
-- Air Guitar mode using the same hand-tracking engine.
+The visitor will need to grant camera permission.
