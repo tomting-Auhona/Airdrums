@@ -5,18 +5,19 @@ import {
 
 import "./style.css";
 
-
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
 const WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm";
 
+const $ = (selector) =>
+  document.querySelector(selector);
 
-const $ =
-  (selector) =>
-    document.querySelector(selector);
 
+/* =========================
+   ELEMENTS
+========================= */
 
 const video =
   $("#webcam");
@@ -93,6 +94,7 @@ const timeStatEl =
 const timeValueEl =
   $("#timeValue");
 
+
 const freestyleBtn =
   $("#freestyleBtn");
 
@@ -122,20 +124,16 @@ const SONGS = {
 
   apt: {
     title: "APT.",
-    artist:
-      "ROSÉ & Bruno Mars",
+    artist: "ROSÉ & Bruno Mars",
 
-    source:
-      "youtube",
+    source: "youtube",
 
     videoId:
       "ekr2nIex040",
 
-    bpm:
-      149,
+    bpm: 149,
 
-    beatOffset:
-      0
+    beatOffset: 0
   },
 
 
@@ -152,11 +150,9 @@ const SONGS = {
     videoId:
       "d5gf9dXbPi0",
 
-    bpm:
-      105,
+    bpm: 105,
 
-    beatOffset:
-      0
+    beatOffset: 0
   },
 
 
@@ -173,11 +169,9 @@ const SONGS = {
     videoId:
       "fHI8X4OXluQ",
 
-    bpm:
-      171,
+    bpm: 171,
 
-    beatOffset:
-      0
+    beatOffset: 0
   },
 
 
@@ -194,11 +188,9 @@ const SONGS = {
     videoId:
       "znDgBy2mHbc",
 
-    bpm:
-      112,
+    bpm: 112,
 
-    beatOffset:
-      0
+    beatOffset: 0
   },
 
 
@@ -209,11 +201,9 @@ const SONGS = {
     source:
       "local",
 
-    bpm:
-      120,
+    bpm: 120,
 
-    beatOffset:
-      0
+    beatOffset: 0
   }
 
 };
@@ -328,6 +318,8 @@ let misses =
   0;
 
 
+/* Beat Rush */
+
 let countdownActive =
   false;
 
@@ -337,13 +329,14 @@ let countdownEndAt =
 let lastCountdownNumber =
   null;
 
-
 let beatRushActive =
   false;
 
 let gameEndsAt =
   0;
 
+
+/* Target */
 
 let targetPad =
   null;
@@ -355,6 +348,8 @@ let targetExpiresAt =
   0;
 
 
+/* Beat Rush sync */
+
 let lastMusicSlot =
   null;
 
@@ -365,87 +360,172 @@ let fallbackLastSlot =
   null;
 
 
+/* Freestyle sync */
+
+let freestyleGuideSlot =
+  null;
+
+let freestyleGuideStartAt =
+  0;
+
+
 const GAME_TIME =
   30_000;
 
+
+/*
+  Beat Rush prompts every
+  two musical beats.
+*/
 
 const TARGET_EVERY_BEATS =
   2;
 
 
+/*
+  Freestyle also changes its
+  suggestion every two beats.
+
+  There is NO score penalty.
+*/
+
+const FREESTYLE_EVERY_BEATS =
+  2;
+
+
+/* =========================
+   DRUM PADS
+========================= */
+
 const pads = [
 
   {
     id: "kick",
-    label: "KICK",
-    key: "a",
 
-    x1: 0.035,
-    x2: 0.245,
+    label:
+      "KICK",
 
-    y1: 0.65,
-    y2: 0.94,
+    key:
+      "a",
 
-    flashUntil: 0
+    x1:
+      0.035,
+
+    x2:
+      0.245,
+
+    y1:
+      0.65,
+
+    y2:
+      0.94,
+
+    flashUntil:
+      0
   },
 
 
   {
-    id: "snare",
-    label: "SNARE",
-    key: "s",
+    id:
+      "snare",
 
-    x1: 0.275,
-    x2: 0.485,
+    label:
+      "SNARE",
 
-    y1: 0.65,
-    y2: 0.94,
+    key:
+      "s",
 
-    flashUntil: 0
+    x1:
+      0.275,
+
+    x2:
+      0.485,
+
+    y1:
+      0.65,
+
+    y2:
+      0.94,
+
+    flashUntil:
+      0
   },
 
 
   {
-    id: "tom",
-    label: "TOM",
-    key: "d",
+    id:
+      "tom",
 
-    x1: 0.515,
-    x2: 0.725,
+    label:
+      "TOM",
 
-    y1: 0.65,
-    y2: 0.94,
+    key:
+      "d",
 
-    flashUntil: 0
+    x1:
+      0.515,
+
+    x2:
+      0.725,
+
+    y1:
+      0.65,
+
+    y2:
+      0.94,
+
+    flashUntil:
+      0
   },
 
 
   {
-    id: "hihat",
-    label: "HI-HAT",
-    key: "f",
+    id:
+      "hihat",
 
-    x1: 0.755,
-    x2: 0.965,
+    label:
+      "HI-HAT",
 
-    y1: 0.65,
-    y2: 0.94,
+    key:
+      "f",
 
-    flashUntil: 0
+    x1:
+      0.755,
+
+    x2:
+      0.965,
+
+    y1:
+      0.65,
+
+    y2:
+      0.94,
+
+    flashUntil:
+      0
   }
 
 ];
 
 
+/*
+  This is the suggested
+  drum pattern.
+
+  It loops continuously.
+*/
+
 const targetPattern = [
 
   "kick",
   "hihat",
+
   "snare",
   "hihat",
 
   "kick",
   "tom",
+
   "snare",
   "hihat"
 
@@ -460,25 +540,32 @@ const handState =
    BASIC UI
 ========================= */
 
-function setStatus(message) {
+function setStatus(
+  message
+) {
 
   statusEl.textContent =
     message;
 }
 
 
-function setSongStatus(message) {
+function setSongStatus(
+  message
+) {
 
   songStatusEl.textContent =
     message;
 }
 
 
-function setMode(mode) {
+function setMode(
+  mode
+) {
 
   if (
     isRunning
   ) {
+
     return;
   }
 
@@ -511,14 +598,18 @@ function setMode(mode) {
   freestyleBtn
     .setAttribute(
       "aria-pressed",
-      String(freestyle)
+      String(
+        freestyle
+      )
     );
 
 
   beatRushBtn
     .setAttribute(
       "aria-pressed",
-      String(!freestyle)
+      String(
+        !freestyle
+      )
     );
 
 
@@ -538,7 +629,7 @@ function setMode(mode) {
   ) {
 
     modeDescriptionEl.textContent =
-      "Play freely. Pick a song, choose a drum kit, and jam over it.";
+      "No timer. Follow the glowing rhythm guide or ignore it and improvise freely.";
 
 
     scoreLabelEl.textContent =
@@ -555,10 +646,11 @@ function setMode(mode) {
     startBtn.textContent =
       "Start camera";
 
+
   } else {
 
     modeDescriptionEl.textContent =
-      "Play for 30 seconds. Targets follow the selected song's beat as closely as the browser allows.";
+      "Play for 30 seconds. Hit the glowing drums in time with the selected song.";
 
 
     scoreLabelEl.textContent =
@@ -619,13 +711,36 @@ function resetStats() {
 }
 
 
-function lockModes(locked) {
+function lockModes(
+  locked
+) {
 
   freestyleBtn.disabled =
     locked;
 
 
   beatRushBtn.disabled =
+    locked;
+}
+
+
+function lockSetupControls(
+  locked
+) {
+
+  kitSelect.disabled =
+    locked;
+
+
+  songSelect.disabled =
+    locked;
+
+
+  localBpmInput.disabled =
+    locked;
+
+
+  localSongInput.disabled =
     locked;
 }
 
@@ -677,21 +792,26 @@ function popCombo() {
   if (
     !stat
   ) {
+
     return;
   }
 
 
-  stat.classList.remove(
-    "combo-pop"
-  );
+  stat
+    .classList
+    .remove(
+      "combo-pop"
+    );
 
 
   void stat.offsetWidth;
 
 
-  stat.classList.add(
-    "combo-pop"
-  );
+  stat
+    .classList
+    .add(
+      "combo-pop"
+    );
 }
 
 
@@ -708,8 +828,13 @@ function syncCanvas() {
 
 
   if (
-    canvas.width !== width ||
-    canvas.height !== height
+    canvas.width !==
+      width
+
+    ||
+
+    canvas.height !==
+      height
   ) {
 
     canvas.width =
@@ -731,6 +856,7 @@ async function ensureTracker() {
   if (
     handLandmarker
   ) {
+
     return;
   }
 
@@ -797,7 +923,10 @@ async function ensureTracker() {
           }
         );
 
-  } catch (error) {
+
+  } catch (
+    error
+  ) {
 
     console.warn(
       "GPU unavailable; using CPU.",
@@ -844,7 +973,11 @@ function ensureAudio() {
   ) {
 
     const AudioContextClass =
-      window.AudioContext ||
+
+      window.AudioContext
+
+      ||
+
       window.webkitAudioContext;
 
 
@@ -854,17 +987,28 @@ function ensureAudio() {
 
     const frames =
       Math.floor(
-        audioContext.sampleRate *
+
+        audioContext
+          .sampleRate
+
+        *
+
         0.45
+
       );
 
 
     noiseBuffer =
       audioContext
         .createBuffer(
+
           1,
+
           frames,
-          audioContext.sampleRate
+
+          audioContext
+            .sampleRate
+
         );
 
 
@@ -877,7 +1021,9 @@ function ensureAudio() {
 
     for (
       let i = 0;
+
       i < frames;
+
       i += 1
     ) {
 
@@ -921,6 +1067,7 @@ function fade(
 
   gain.gain
     .exponentialRampToValueAtTime(
+
       Math.max(
         0.0002,
         peak
@@ -928,15 +1075,18 @@ function fade(
 
       now +
       0.006
+
     );
 
 
   gain.gain
     .exponentialRampToValueAtTime(
+
       0.0001,
 
       now +
       duration
+
     );
 }
 
@@ -953,7 +1103,8 @@ function tone(
 
 
   const now =
-    audioContext.currentTime;
+    audioContext
+      .currentTime;
 
 
   const osc =
@@ -979,11 +1130,13 @@ function tone(
 
   osc.frequency
     .exponentialRampToValueAtTime(
+
       endHz,
 
       now +
       duration *
       0.75
+
     );
 
 
@@ -996,9 +1149,12 @@ function tone(
 
 
   osc
-    .connect(gain)
     .connect(
-      audioContext.destination
+      gain
+    )
+    .connect(
+      audioContext
+        .destination
     );
 
 
@@ -1008,9 +1164,11 @@ function tone(
 
 
   osc.stop(
+
     now +
     duration +
     0.03
+
   );
 }
 
@@ -1026,7 +1184,8 @@ function noiseHit(
 
 
   const now =
-    audioContext.currentTime;
+    audioContext
+      .currentTime;
 
 
   const source =
@@ -1065,10 +1224,15 @@ function noiseHit(
 
 
   source
-    .connect(filter)
-    .connect(gain)
     .connect(
-      audioContext.destination
+      filter
+    )
+    .connect(
+      gain
+    )
+    .connect(
+      audioContext
+        .destination
     );
 
 
@@ -1078,9 +1242,11 @@ function noiseHit(
 
 
   source.stop(
+
     now +
     duration +
     0.03
+
   );
 }
 
@@ -1136,6 +1302,7 @@ const drumKits = {
         0.26,
         0.075
       )
+
   },
 
 
@@ -1157,6 +1324,7 @@ const drumKits = {
         0.28,
         0.18
       );
+
     },
 
 
@@ -1176,6 +1344,7 @@ const drumKits = {
         0.14,
         "triangle"
       );
+
     },
 
 
@@ -1194,6 +1363,7 @@ const drumKits = {
         0.38,
         0.1
       )
+
   },
 
 
@@ -1224,6 +1394,7 @@ const drumKits = {
         0.09,
         "square"
       );
+
     },
 
 
@@ -1242,6 +1413,7 @@ const drumKits = {
         0.3,
         0.055
       )
+
   },
 
 
@@ -1273,6 +1445,7 @@ const drumKits = {
         0.14,
         "triangle"
       );
+
     },
 
 
@@ -1302,16 +1475,24 @@ function playDrum(
 ) {
 
   const kit =
-    drumKits[selectedKit] ||
+
+    drumKits[
+      selectedKit
+    ]
+
+    ||
+
     drumKits.classic;
 
 
-  kit[padId]?.();
+  kit[
+    padId
+  ]?.();
 }
 
 
 /* =========================
-   YOUTUBE MUSIC
+   YOUTUBE
 ========================= */
 
 function loadYouTubeAPI() {
@@ -1334,7 +1515,9 @@ function loadYouTubeAPI() {
 
   youtubeApiPromise =
     new Promise(
-      (resolve) => {
+      (
+        resolve
+      ) => {
 
         const previousReady =
           window
@@ -1358,25 +1541,39 @@ function loadYouTubeAPI() {
           };
 
 
-        const script =
+        const existingScript =
           document
-            .createElement(
-              "script"
+            .querySelector(
+
+              'script[src="https://www.youtube.com/iframe_api"]'
+
             );
 
 
-        script.src =
-          "https://www.youtube.com/iframe_api";
+        if (
+          !existingScript
+        ) {
+
+          const script =
+            document
+              .createElement(
+                "script"
+              );
 
 
-        script.async =
-          true;
+          script.src =
+            "https://www.youtube.com/iframe_api";
 
 
-        document.head
-          .appendChild(
-            script
-          );
+          script.async =
+            true;
+
+
+          document.head
+            .appendChild(
+              script
+            );
+        }
 
       }
     );
@@ -1451,9 +1648,21 @@ async function loadYouTubeSong(
                   true;
 
 
+                const currentSong =
+
+                  SONGS[
+                    selectedSongKey
+                  ]
+
+                  ||
+
+                  song;
+
+
                 setSongStatus(
-                  `${song.title} is ready. YouTube playback stays visible in the app.`
+                  `${currentSong.title} is ready. Start AirDrums when you are ready.`
                 );
+
               },
 
 
@@ -1463,12 +1672,14 @@ async function loadYouTubeSong(
                 setSongStatus(
                   "This YouTube video could not be embedded. Try another song or use My own song."
                 );
+
               }
 
           }
 
         }
       );
+
 
   } else {
 
@@ -1481,6 +1692,7 @@ async function loadYouTubeSong(
     setSongStatus(
       `${song.title} loaded.`
     );
+
   }
 }
 
@@ -1492,11 +1704,16 @@ async function loadYouTubeSong(
 function pauseAllMusic() {
 
   if (
-    youtubeReady &&
-    youtubePlayer?.pauseVideo
+    youtubeReady
+
+    &&
+
+    youtubePlayer
+      ?.pauseVideo
   ) {
 
-    youtubePlayer.pauseVideo();
+    youtubePlayer
+      .pauseVideo();
   }
 
 
@@ -1512,11 +1729,16 @@ function pauseAllMusic() {
 function stopAllMusic() {
 
   if (
-    youtubeReady &&
-    youtubePlayer?.stopVideo
+    youtubeReady
+
+    &&
+
+    youtubePlayer
+      ?.stopVideo
   ) {
 
-    youtubePlayer.stopVideo();
+    youtubePlayer
+      .stopVideo();
   }
 
 
@@ -1530,7 +1752,10 @@ function stopAllMusic() {
 
   } catch {
 
-    // Nothing to reset yet.
+    /*
+      Audio may not have
+      loaded yet.
+    */
 
   }
 }
@@ -1539,7 +1764,13 @@ function stopAllMusic() {
 function startSelectedMusic() {
 
   const song =
-    SONGS[selectedSongKey] ||
+
+    SONGS[
+      selectedSongKey
+    ]
+
+    ||
+
     SONGS.none;
 
 
@@ -1549,18 +1780,26 @@ function startSelectedMusic() {
   ) {
 
     if (
-      youtubeReady &&
-      youtubePlayer?.playVideo
+      youtubeReady
+
+      &&
+
+      youtubePlayer
+        ?.playVideo
     ) {
 
-      youtubePlayer.playVideo();
+      youtubePlayer
+        .playVideo();
+
 
     } else {
 
       setSongStatus(
         "YouTube is still loading. Press play in the visible player if it does not start automatically."
       );
+
     }
+
   }
 
 
@@ -1593,6 +1832,7 @@ function startSelectedMusic() {
 
         }
       );
+
   }
 }
 
@@ -1600,7 +1840,13 @@ function startSelectedMusic() {
 function getSelectedBpm() {
 
   const song =
-    SONGS[selectedSongKey] ||
+
+    SONGS[
+      selectedSongKey
+    ]
+
+    ||
+
     SONGS.none;
 
 
@@ -1641,8 +1887,15 @@ function getSelectedBpm() {
 
 
   return (
-    KIT_BPM[selectedKit] ||
+
+    KIT_BPM[
+      selectedKit
+    ]
+
+    ||
+
     100
+
   );
 }
 
@@ -1650,18 +1903,30 @@ function getSelectedBpm() {
 function getMusicTimeSeconds() {
 
   const song =
-    SONGS[selectedSongKey] ||
+
+    SONGS[
+      selectedSongKey
+    ]
+
+    ||
+
     SONGS.none;
 
 
   if (
-    song.source ===
-    "youtube" &&
 
-    youtubeReady &&
+    song.source ===
+      "youtube"
+
+    &&
+
+    youtubeReady
+
+    &&
 
     youtubePlayer
       ?.getCurrentTime
+
   ) {
 
     const value =
@@ -1680,10 +1945,14 @@ function getMusicTimeSeconds() {
 
 
   if (
+
     song.source ===
-    "local" &&
+      "local"
+
+    &&
 
     localAudio.src
+
   ) {
 
     return Number.isFinite(
@@ -1703,9 +1972,15 @@ function getMusicTimeSeconds() {
 function getMusicBeatOffset() {
 
   return (
-    SONGS[selectedSongKey]
+
+    SONGS[
+      selectedSongKey
+    ]
+
     ||
+
     SONGS.none
+
   ).beatOffset || 0;
 }
 
@@ -1713,7 +1988,9 @@ function getMusicBeatOffset() {
 async function handleSongChange() {
 
   selectedSongKey =
-    songSelect.value in SONGS
+
+    songSelect.value
+    in SONGS
 
       ? songSelect.value
 
@@ -1779,13 +2056,13 @@ async function handleSongChange() {
 
 
   setSongStatus(
-    "No backing song selected. Beat Rush will use the drum-kit tempo only."
+    "No backing song selected. Freestyle will still give you a practice rhythm."
   );
 }
 
 
 /* =========================
-   PAD HIT LOGIC
+   PAD LOGIC
 ========================= */
 
 function findPad(
@@ -1794,34 +2071,71 @@ function findPad(
 ) {
 
   return pads.find(
-    (pad) =>
+    (
+      pad
+    ) =>
 
-      x >= pad.x1 &&
-      x <= pad.x2 &&
+      x >=
+        pad.x1
 
-      y >= pad.y1 &&
-      y <= pad.y2
+      &&
+
+      x <=
+        pad.x2
+
+      &&
+
+      y >=
+        pad.y1
+
+      &&
+
+      y <=
+        pad.y2
+
   );
 }
 
 
+/*
+  Create a glowing target.
+
+  intervalBeats decides how
+  long the target should remain.
+*/
+
 function chooseTarget(
   slot,
-  now
+  now,
+  intervalBeats =
+    TARGET_EVERY_BEATS
 ) {
 
   const padId =
+
     targetPattern[
-      Math.abs(slot) %
+
+      Math.abs(
+        slot
+      )
+
+      %
+
       targetPattern.length
+
     ];
 
 
   targetPad =
+
     pads.find(
-      (pad) =>
+      (
+        pad
+      ) =>
+
         pad.id ===
         padId
+
     )
 
     ||
@@ -1834,15 +2148,28 @@ function chooseTarget(
 
 
   const beatMs =
-    60_000 /
+
+    60_000
+
+    /
+
     getSelectedBpm();
 
 
   targetExpiresAt =
-    now +
 
-    beatMs *
-    TARGET_EVERY_BEATS *
+    now
+
+    +
+
+    beatMs
+
+    *
+
+    intervalBeats
+
+    *
+
     0.9;
 }
 
@@ -1878,9 +2205,14 @@ function registerBeatRushHit(
 ) {
 
   if (
-    !targetPad ||
+
+    !targetPad
+
+    ||
+
     pad.id !==
-    targetPad.id
+      targetPad.id
+
   ) {
 
     combo =
@@ -1902,21 +2234,32 @@ function registerBeatRushHit(
 
 
   const reaction =
-    now -
+
+    now
+
+    -
+
     targetStartedAt;
 
 
   const beatMs =
-    60_000 /
+
+    60_000
+
+    /
+
     getSelectedBpm();
 
 
   const perfectWindow =
+
     Math.min(
+
       450,
 
       beatMs *
       0.7
+
     );
 
 
@@ -1925,8 +2268,9 @@ function registerBeatRushHit(
 
 
   const base =
+
     reaction <=
-    perfectWindow
+      perfectWindow
 
       ? 150
 
@@ -1934,11 +2278,20 @@ function registerBeatRushHit(
 
 
   const bonus =
+
     Math.min(
-      (combo - 1) *
+
+      (
+        combo -
+        1
+      )
+
+      *
+
       10,
 
       100
+
     );
 
 
@@ -1970,16 +2323,12 @@ function registerBeatRushHit(
 
     `${
       base === 150
-
         ? "PERFECT!"
-
         : "GOOD!"
     } +${earned}`,
 
     base === 150
-
       ? "perfect"
-
       : "good"
 
   );
@@ -2009,6 +2358,11 @@ function hitPad(
     150;
 
 
+  /*
+    BEAT RUSH:
+    judge the hit.
+  */
+
   if (
     gameMode ===
     "beatRush"
@@ -2029,11 +2383,20 @@ function hitPad(
   }
 
 
+  /*
+    FREESTYLE:
+    just count hits.
+
+    The suggested glowing pad
+    is optional.
+  */
+
   totalHits +=
     1;
 
 
   combo =
+
     now -
     lastHitAt <
     720
@@ -2070,7 +2433,171 @@ function hitPad(
     setStatus(
       `${pad.label} — ${KIT_LABELS[selectedKit]} kit keyboard test`
     );
+
   }
+}
+
+
+/* =========================
+   FREESTYLE RHYTHM GUIDE
+========================= */
+
+function updateFreestyleGuide(
+  now
+) {
+
+  if (
+
+    gameMode !==
+      "freestyle"
+
+    ||
+
+    !isRunning
+
+  ) {
+
+    return;
+  }
+
+
+  const bpm =
+    getSelectedBpm();
+
+
+  const beatSeconds =
+
+    60
+
+    /
+
+    bpm;
+
+
+  const slotSeconds =
+
+    beatSeconds
+
+    *
+
+    FREESTYLE_EVERY_BEATS;
+
+
+  const musicTime =
+    getMusicTimeSeconds();
+
+
+  let slot;
+
+
+  /*
+    MUSIC SELECTED
+
+    Follow the actual current
+    playback position.
+  */
+
+  if (
+    musicTime !==
+    null
+  ) {
+
+    const adjusted =
+
+      musicTime
+
+      -
+
+      getMusicBeatOffset();
+
+
+    if (
+      adjusted <
+      0
+    ) {
+
+      return;
+    }
+
+
+    slot =
+      Math.floor(
+
+        adjusted
+
+        /
+
+        slotSeconds
+
+      );
+
+
+  } else {
+
+    /*
+      NO MUSIC
+
+      Make a built-in practice
+      rhythm using the selected
+      drum kit's BPM.
+    */
+
+    const elapsed =
+
+      (
+        now
+
+        -
+
+        freestyleGuideStartAt
+      )
+
+      /
+
+      1000;
+
+
+    slot =
+      Math.floor(
+
+        elapsed
+
+        /
+
+        slotSeconds
+
+      );
+
+  }
+
+
+  /*
+    Only change target when
+    the musical slot changes.
+  */
+
+  if (
+    slot ===
+    freestyleGuideSlot
+  ) {
+
+    return;
+  }
+
+
+  freestyleGuideSlot =
+    slot;
+
+
+  chooseTarget(
+
+    slot,
+
+    now,
+
+    FREESTYLE_EVERY_BEATS
+
+  );
 }
 
 
@@ -2081,6 +2608,14 @@ function hitPad(
 function beginCountdown() {
 
   resetStats();
+
+
+  /*
+    Beat Rush starts music
+    from the beginning.
+  */
+
+  stopAllMusic();
 
 
   countdownActive =
@@ -2104,7 +2639,11 @@ function beginCountdown() {
 
 
   countdownEndAt =
-    performance.now() +
+
+    performance.now()
+
+    +
+
     3000;
 
 
@@ -2120,16 +2659,9 @@ function beginCountdown() {
     "Get ready…";
 
 
-  kitSelect.disabled =
-    true;
-
-
-  songSelect.disabled =
-    true;
-
-
-  localBpmInput.disabled =
-    true;
+  lockSetupControls(
+    true
+  );
 
 
   setStatus(
@@ -2151,7 +2683,11 @@ function startBeatRush(
 
 
   gameEndsAt =
-    now +
+
+    now
+
+    +
+
     GAME_TIME;
 
 
@@ -2179,6 +2715,13 @@ function startBeatRush(
     "Beat Rush running";
 
 
+  /*
+    Song starts when GO appears.
+  */
+
+  startSelectedMusic();
+
+
   showGameMessage(
     "GO!",
     "ready"
@@ -2203,6 +2746,9 @@ function endBeatRush() {
 
   targetPad =
     null;
+
+
+  pauseAllMusic();
 
 
   timeValueEl.textContent =
@@ -2232,16 +2778,9 @@ function endBeatRush() {
     "Play again";
 
 
-  kitSelect.disabled =
-    false;
-
-
-  songSelect.disabled =
-    false;
-
-
-  localBpmInput.disabled =
-    false;
+  lockSetupControls(
+    false
+  );
 }
 
 
@@ -2254,12 +2793,20 @@ function updateRhythmTarget(
 
 
   const beatSeconds =
-    60 /
+
+    60
+
+    /
+
     bpm;
 
 
   const slotSeconds =
-    beatSeconds *
+
+    beatSeconds
+
+    *
+
     TARGET_EVERY_BEATS;
 
 
@@ -2267,13 +2814,21 @@ function updateRhythmTarget(
     getMusicTimeSeconds();
 
 
+  /*
+    MUSIC MODE
+  */
+
   if (
     musicTime !==
     null
   ) {
 
     const adjusted =
-      musicTime -
+
+      musicTime
+
+      -
+
       getMusicBeatOffset();
 
 
@@ -2288,8 +2843,13 @@ function updateRhythmTarget(
 
     const slot =
       Math.floor(
-        adjusted /
+
+        adjusted
+
+        /
+
         slotSeconds
+
       );
 
 
@@ -2311,9 +2871,15 @@ function updateRhythmTarget(
 
 
       chooseTarget(
+
         slot,
-        now
+
+        now,
+
+        TARGET_EVERY_BEATS
+
       );
+
     }
 
 
@@ -2321,18 +2887,36 @@ function updateRhythmTarget(
   }
 
 
+  /*
+    NO MUSIC
+
+    Use internal BPM clock.
+  */
+
   const elapsed =
+
     (
-      now -
+      now
+
+      -
+
       fallbackBeatStartAt
-    ) /
+    )
+
+    /
+
     1000;
 
 
   const slot =
     Math.floor(
-      elapsed /
+
+      elapsed
+
+      /
+
       slotSeconds
+
     );
 
 
@@ -2354,9 +2938,15 @@ function updateRhythmTarget(
 
 
     chooseTarget(
+
       slot,
-      now
+
+      now,
+
+      TARGET_EVERY_BEATS
+
     );
+
   }
 }
 
@@ -2374,12 +2964,20 @@ function updateGame(
   }
 
 
+  /*
+    COUNTDOWN
+  */
+
   if (
     countdownActive
   ) {
 
     const remaining =
-      countdownEndAt -
+
+      countdownEndAt
+
+      -
+
       now;
 
 
@@ -2390,8 +2988,13 @@ function updateGame(
 
       const number =
         Math.ceil(
-          remaining /
+
+          remaining
+
+          /
+
           1000
+
         );
 
 
@@ -2410,6 +3013,7 @@ function updateGame(
           ),
           "ready"
         );
+
       }
 
 
@@ -2420,6 +3024,7 @@ function updateGame(
     startBeatRush(
       now
     );
+
   }
 
 
@@ -2432,20 +3037,34 @@ function updateGame(
 
 
   const remainingMs =
-    gameEndsAt -
+
+    gameEndsAt
+
+    -
+
     now;
 
 
   timeValueEl.textContent =
+
     String(
+
       Math.max(
+
         0,
 
         Math.ceil(
-          remainingMs /
+
+          remainingMs
+
+          /
+
           1000
+
         )
+
       )
+
     );
 
 
@@ -2462,9 +3081,14 @@ function updateGame(
 
 
   if (
-    targetPad &&
+
+    targetPad
+
+    &&
+
     now >=
-    targetExpiresAt
+      targetExpiresAt
+
   ) {
 
     missTarget();
@@ -2496,30 +3120,46 @@ function drawPads(
   const colors = {
 
     kick: [
+
       "rgba(239,68,68,.30)",
+
       "rgba(248,113,113,.95)",
+
       "rgba(239,68,68,.65)"
+
     ],
 
 
     snare: [
+
       "rgba(168,85,247,.28)",
+
       "rgba(192,132,252,.95)",
+
       "rgba(168,85,247,.65)"
+
     ],
 
 
     tom: [
+
       "rgba(59,130,246,.28)",
+
       "rgba(96,165,250,.95)",
+
       "rgba(59,130,246,.65)"
+
     ],
 
 
     hihat: [
+
       "rgba(234,179,8,.28)",
+
       "rgba(250,204,21,.95)",
+
       "rgba(234,179,8,.65)"
+
     ]
 
   };
@@ -2541,29 +3181,45 @@ function drawPads(
 
 
     const width =
+
       (
         pad.x2 -
         pad.x1
-      ) *
+      )
+
+      *
+
       w;
 
 
     const height =
+
       (
         pad.y2 -
         pad.y1
-      ) *
+      )
+
+      *
+
       h;
 
 
     const cx =
-      x +
+
+      x
+
+      +
+
       width /
       2;
 
 
     const cy =
-      y +
+
+      y
+
+      +
+
       height /
       2;
 
@@ -2579,15 +3235,41 @@ function drawPads(
 
 
     const active =
+
       now <
       pad.flashUntil;
 
 
+    /*
+      Target can now exist
+      in BOTH modes.
+    */
+
     const target =
-      beatRushActive &&
 
       targetPad?.id ===
-      pad.id;
+        pad.id
+
+      &&
+
+      (
+
+        beatRushActive
+
+        ||
+
+        (
+
+          gameMode ===
+            "freestyle"
+
+          &&
+
+          isRunning
+
+        )
+
+      );
 
 
     const [
@@ -2595,6 +3277,7 @@ function drawPads(
       border,
       glow
     ] =
+
       colors[
         pad.id
       ];
@@ -2608,26 +3291,39 @@ function drawPads(
 
 
     ctx.shadowBlur =
+
       target
 
         ? 55
 
         : active
+
           ? 45
+
           : 16;
 
+
+    /*
+      Pulsing ring
+    */
 
     if (
       target
     ) {
 
       const pulse =
-        0.5 +
+
+        0.5
+
+        +
 
         Math.sin(
           now /
           95
-        ) *
+        )
+
+        *
+
         0.5;
 
 
@@ -2639,22 +3335,35 @@ function drawPads(
         cx,
         cy,
 
+
         rx *
+
         (
-          1.07 +
+          1.07
+
+          +
+
           pulse *
           0.03
         ),
 
+
         ry *
+
         (
-          1.14 +
+          1.14
+
+          +
+
           pulse *
           0.04
         ),
 
+
         0,
+
         0,
+
         Math.PI *
         2
 
@@ -2662,6 +3371,7 @@ function drawPads(
 
 
       ctx.strokeStyle =
+
         `rgba(255,255,255,${
           0.6 +
           pulse *
@@ -2671,9 +3381,12 @@ function drawPads(
 
       ctx.lineWidth =
         Math.max(
+
           4,
+
           w *
           0.003
+
         );
 
 
@@ -2681,22 +3394,33 @@ function drawPads(
     }
 
 
+    /*
+      Outer pad
+    */
+
     ctx.beginPath();
 
 
     ctx.ellipse(
+
       cx,
       cy,
+
       rx,
       ry,
+
       0,
+
       0,
+
       Math.PI *
       2
+
     );
 
 
     ctx.fillStyle =
+
       active ||
       target
 
@@ -2709,6 +3433,7 @@ function drawPads(
 
 
     ctx.lineWidth =
+
       active ||
       target
 
@@ -2726,6 +3451,7 @@ function drawPads(
 
 
     ctx.strokeStyle =
+
       target
 
         ? "#fff"
@@ -2735,6 +3461,10 @@ function drawPads(
 
     ctx.stroke();
 
+
+    /*
+      Inner drum surface
+    */
 
     ctx.beginPath();
 
@@ -2747,14 +3477,19 @@ function drawPads(
       ry *
       0.05,
 
+
       rx *
       0.8,
+
 
       ry *
       0.7,
 
+
       0,
+
       0,
+
       Math.PI *
       2
 
@@ -2762,6 +3497,7 @@ function drawPads(
 
 
     ctx.fillStyle =
+
       active ||
       target
 
@@ -2790,45 +3526,69 @@ function drawPads(
 
 
     ctx.font =
+
       `900 ${Math.max(
+
         16,
 
         Math.floor(
           w *
           0.017
         )
+
       )}px system-ui`;
 
 
     ctx.fillText(
+
       pad.label,
+
       cx,
+
       cy
+
     );
 
+
+    /*
+      Prompt
+    */
 
     if (
       target
     ) {
 
       ctx.font =
+
         `900 ${Math.max(
+
           12,
 
           Math.floor(
             w *
             0.011
           )
+
         )}px system-ui`;
 
 
       ctx.fillText(
-        "ON BEAT!",
+
+        gameMode ===
+          "beatRush"
+
+          ? "ON BEAT!"
+
+          : "TRY THIS!",
+
+
         cx,
+
 
         cy -
         ry *
         0.82
+
       );
 
 
@@ -2837,24 +3597,31 @@ function drawPads(
     ) {
 
       ctx.font =
+
         `900 ${Math.max(
+
           11,
 
           Math.floor(
             w *
             0.01
           )
+
         )}px system-ui`;
 
 
       ctx.fillText(
+
         "HIT!",
+
         cx,
 
         cy -
         ry *
         0.72
+
       );
+
     }
 
 
@@ -2913,9 +3680,12 @@ function drawHand(
 
   ctx.lineWidth =
     Math.max(
+
       2,
+
       w *
       0.0025
+
     );
 
 
@@ -2924,7 +3694,10 @@ function drawHand(
 
 
   for (
-    const [a, b]
+    const [
+      a,
+      b
+    ]
     of lines
   ) {
 
@@ -2936,10 +3709,15 @@ function drawHand(
       (
         1 -
         landmarks[a].x
-      ) *
+      )
+
+      *
+
       w,
 
-      landmarks[a].y *
+
+      landmarks[a].y
+      *
       h
 
     );
@@ -2950,16 +3728,22 @@ function drawHand(
       (
         1 -
         landmarks[b].x
-      ) *
+      )
+
+      *
+
       w,
 
-      landmarks[b].y *
+
+      landmarks[b].y
+      *
       h
 
     );
 
 
     ctx.stroke();
+
   }
 
 
@@ -2970,15 +3754,23 @@ function drawHand(
     ) => {
 
       const x =
+
         (
           1 -
           point.x
-        ) *
+        )
+
+        *
+
         w;
 
 
       const y =
-        point.y *
+
+        point.y
+
+        *
+
         h;
 
 
@@ -2990,8 +3782,8 @@ function drawHand(
         x,
         y,
 
-        i ===
-        8
+
+        i === 8
 
           ? Math.max(
               7,
@@ -3005,6 +3797,7 @@ function drawHand(
               0.0035
             ),
 
+
         0,
 
         Math.PI *
@@ -3014,8 +3807,7 @@ function drawHand(
 
 
       if (
-        i ===
-        8
+        i === 8
       ) {
 
         ctx.save();
@@ -3046,9 +3838,11 @@ function drawHand(
 
 
         ctx.fill();
+
       }
 
     }
+
   );
 }
 
@@ -3139,7 +3933,9 @@ function processHandHits(
             (
               now -
               previous.time
-            ) /
+            )
+
+            /
 
             1000
 
@@ -3147,10 +3943,14 @@ function processHandHits(
 
 
         const downwardSpeed =
+
           (
             y -
             previous.y
-          ) /
+          )
+
+          /
+
           dt;
 
 
@@ -3163,26 +3963,38 @@ function processHandHits(
 
         const crossed =
 
-          pad &&
+          pad
+
+          &&
 
           previous.y <
-          pad.y1 &&
+          pad.y1
+
+          &&
 
           y >=
-          pad.y1 &&
+          pad.y1
+
+          &&
 
           y <=
-          pad.y2 &&
+          pad.y2
+
+          &&
 
           downwardSpeed >=
           sensitivity;
 
 
         if (
-          crossed &&
+
+          crossed
+
+          &&
 
           now >=
           previous.cooldownUntil
+
         ) {
 
           hitPad(
@@ -3191,8 +4003,13 @@ function processHandHits(
 
 
           previous.cooldownUntil =
-            now +
+
+            now
+
+            +
+
             145;
+
         }
 
 
@@ -3205,11 +4022,15 @@ function processHandHits(
 
 
         handState.set(
+
           handedness,
+
           previous
+
         );
 
       }
+
     );
 }
 
@@ -3235,7 +4056,20 @@ function renderFrame() {
     performance.now();
 
 
+  /*
+    Beat Rush logic
+  */
+
   updateGame(
+    now
+  );
+
+
+  /*
+    Freestyle guide logic
+  */
+
+  updateFreestyleGuide(
     now
   );
 
@@ -3259,20 +4093,26 @@ function renderFrame() {
   if (
 
     video.readyState >=
-    2 &&
+      2
+
+    &&
 
     video.currentTime !==
-    lastVideoTime
+      lastVideoTime
 
   ) {
 
     try {
 
       const result =
+
         handLandmarker
           .detectForVideo(
+
             video,
+
             now
+
           );
 
 
@@ -3281,7 +4121,8 @@ function renderFrame() {
 
 
       if (
-        result.landmarks
+        result
+          .landmarks
           ?.length
       ) {
 
@@ -3295,58 +4136,93 @@ function renderFrame() {
           showHandsEl.checked
         ) {
 
-          result.landmarks
+          result
+            .landmarks
             .forEach(
               drawHand
             );
+
         }
 
 
         if (
 
           gameMode ===
-          "freestyle"
+            "freestyle"
 
           ||
 
           (
-            !beatRushActive &&
+            !beatRushActive
+
+            &&
+
             !countdownActive
           )
 
         ) {
 
+          const song =
+
+            SONGS[
+              selectedSongKey
+            ]
+
+            ||
+
+            SONGS.none;
+
+
+          const guideText =
+
+            song.source ===
+            "none"
+
+              ? "practice rhythm"
+
+              : `${song.title} rhythm guide`;
+
+
           setStatus(
+
             `${result.landmarks.length} hand${
               result.landmarks.length === 1
                 ? ""
                 : "s"
-            } detected — ${KIT_LABELS[selectedKit]} kit.`
+            } detected — follow the ${guideText} or improvise.`
+
           );
+
         }
 
 
       } else if (
 
         gameMode ===
-        "freestyle"
+          "freestyle"
 
         ||
 
         (
-          !beatRushActive &&
+          !beatRushActive
+
+          &&
+
           !countdownActive
         )
 
       ) {
 
         setStatus(
-          "Show your hands to the camera, then strike downward through a pad."
+          "Show your hands to the camera, then strike downward through a glowing pad."
         );
+
       }
 
 
-    } catch (error) {
+    } catch (
+      error
+    ) {
 
       console.error(
         error
@@ -3356,19 +4232,25 @@ function renderFrame() {
       setStatus(
         "Tracking had a problem. Stop the camera and try again."
       );
+
     }
   }
 
 
+  /*
+    Reset freestyle combo
+    after inactivity.
+  */
+
   if (
 
     gameMode ===
-    "freestyle"
+      "freestyle"
 
     &&
 
     combo >
-    0
+      0
 
     &&
 
@@ -3384,13 +4266,16 @@ function renderFrame() {
 
     comboCountEl.textContent =
       "0";
+
   }
 
 
   animationId =
+
     requestAnimationFrame(
       renderFrame
     );
+
 }
 
 
@@ -3401,22 +4286,24 @@ function renderFrame() {
 async function startCamera() {
 
   /*
-    Start the selected song from the user's
-    button click. This gives autoplay the
-    best chance of being allowed.
+    Play again while camera
+    stays running.
   */
-
-  startSelectedMusic();
-
 
   if (
 
-    isRunning &&
+    isRunning
+
+    &&
 
     gameMode ===
-    "beatRush" &&
+      "beatRush"
 
-    !beatRushActive &&
+    &&
+
+    !beatRushActive
+
+    &&
 
     !countdownActive
 
@@ -3457,6 +4344,7 @@ async function startCamera() {
 
 
     stream =
+
       await navigator
         .mediaDevices
         .getUserMedia({
@@ -3528,8 +4416,17 @@ async function startCamera() {
     );
 
 
+    lockSetupControls(
+      true
+    );
+
+
     resetStats();
 
+
+    /*
+      BEAT RUSH
+    */
 
     if (
       gameMode ===
@@ -3541,20 +4438,76 @@ async function startCamera() {
 
     } else {
 
+      /*
+        FREESTYLE
+      */
+
+      freestyleGuideStartAt =
+        performance.now();
+
+
+      freestyleGuideSlot =
+        null;
+
+
+      targetPad =
+        null;
+
+
       startBtn.textContent =
         "Camera running";
 
 
-      setStatus(
-        `Freestyle — ${KIT_LABELS[selectedKit]} kit. Drum over your selected music.`
-      );
+      /*
+        Freestyle starts the
+        selected song immediately.
+      */
+
+      startSelectedMusic();
+
+
+      const song =
+
+        SONGS[
+          selectedSongKey
+        ]
+
+        ||
+
+        SONGS.none;
+
+
+      if (
+        song.source ===
+        "none"
+      ) {
+
+        setStatus(
+
+          `Freestyle practice — follow the glowing pads or improvise with the ${KIT_LABELS[selectedKit]} kit.`
+
+        );
+
+
+      } else {
+
+        setStatus(
+
+          `Freestyle — follow the glowing rhythm guide for ${song.title}, or improvise freely.`
+
+        );
+
+      }
+
     }
 
 
     renderFrame();
 
 
-  } catch (error) {
+  } catch (
+    error
+  ) {
 
     console.error(
       error
@@ -3570,6 +4523,16 @@ async function startCamera() {
 
     startBtn.disabled =
       false;
+
+
+    lockModes(
+      false
+    );
+
+
+    lockSetupControls(
+      false
+    );
 
 
     if (
@@ -3597,8 +4560,11 @@ async function startCamera() {
       setStatus(
         "Could not start AirDrums. Try again."
       );
+
     }
+
   }
+
 }
 
 
@@ -3620,6 +4586,10 @@ function stopCamera() {
     null;
 
 
+  freestyleGuideSlot =
+    null;
+
+
   if (
     animationId
   ) {
@@ -3627,6 +4597,7 @@ function stopCamera() {
     cancelAnimationFrame(
       animationId
     );
+
   }
 
 
@@ -3641,13 +4612,18 @@ function stopCamera() {
     stream
       .getTracks()
       .forEach(
-        (track) =>
+        (
+          track
+        ) =>
+
           track.stop()
+
       );
 
 
     stream =
       null;
+
   }
 
 
@@ -3700,22 +4676,15 @@ function stopCamera() {
   );
 
 
+  lockSetupControls(
+    false
+  );
+
+
   resetStats();
 
 
   startBtn.disabled =
-    false;
-
-
-  kitSelect.disabled =
-    false;
-
-
-  songSelect.disabled =
-    false;
-
-
-  localBpmInput.disabled =
     false;
 
 
@@ -3742,10 +4711,12 @@ function stopCamera() {
     setStatus(
       "Camera is off. Freestyle selected."
     );
+
   }
 
 
   clearGameMessage();
+
 }
 
 
@@ -3755,47 +4726,59 @@ function stopCamera() {
 
 freestyleBtn
   .addEventListener(
+
     "click",
 
     () =>
       setMode(
         "freestyle"
       )
+
   );
 
 
 beatRushBtn
   .addEventListener(
+
     "click",
 
     () =>
       setMode(
         "beatRush"
       )
+
   );
 
 
 startBtn
   .addEventListener(
+
     "click",
+
     startCamera
+
   );
 
 
 stopBtn
   .addEventListener(
+
     "click",
+
     stopCamera
+
   );
 
 
 kitSelect
   .addEventListener(
+
     "change",
 
     () => {
 
       selectedKit =
+
         kitSelect.value
         in drumKits
 
@@ -3807,19 +4790,29 @@ kitSelect
       setStatus(
         `${KIT_LABELS[selectedKit]} drum kit selected.`
       );
+
     }
+
   );
 
 
 songSelect
   .addEventListener(
+
     "change",
+
     handleSongChange
+
   );
 
 
+/* =========================
+   LOCAL SONG
+========================= */
+
 localSongInput
   .addEventListener(
+
     "change",
 
     () => {
@@ -3845,6 +4838,7 @@ localSongInput
         URL.revokeObjectURL(
           localObjectUrl
         );
+
       }
 
 
@@ -3862,14 +4856,19 @@ localSongInput
 
 
       setSongStatus(
-        `${file.name} loaded locally. Enter the song BPM for better Beat Rush timing.`
+
+        `${file.name} loaded locally. Enter the song BPM for better rhythm-guide timing.`
+
       );
+
     }
+
   );
 
 
 localBpmInput
   .addEventListener(
+
     "change",
 
     () => {
@@ -3887,12 +4886,19 @@ localBpmInput
       setSongStatus(
         `Local song timing set to ${bpm} BPM.`
       );
+
     }
+
   );
 
 
+/* =========================
+   WINDOW EVENTS
+========================= */
+
 window
   .addEventListener(
+
     "resize",
 
     () => {
@@ -3902,13 +4908,17 @@ window
       ) {
 
         syncCanvas();
+
       }
+
     }
+
   );
 
 
 window
   .addEventListener(
+
     "beforeunload",
 
     () => {
@@ -3920,8 +4930,11 @@ window
         URL.revokeObjectURL(
           localObjectUrl
         );
+
       }
+
     }
+
   );
 
 
@@ -3931,9 +4944,12 @@ window
 
 window
   .addEventListener(
+
     "keydown",
 
-    (event) => {
+    (
+      event
+    ) => {
 
       if (
         event.repeat
@@ -3943,16 +4959,26 @@ window
       }
 
 
+      /*
+        Don't trigger drums
+        while typing/selecting.
+      */
+
       if (
+
         [
           "INPUT",
           "SELECT",
           "TEXTAREA"
         ]
           .includes(
-            document.activeElement
+
+            document
+              .activeElement
               ?.tagName
+
           )
+
       ) {
 
         return;
@@ -3961,11 +4987,14 @@ window
 
       const pad =
         pads.find(
-          (item) =>
+          (
+            item
+          ) =>
 
             item.key ===
             event.key
               .toLowerCase()
+
         );
 
 
@@ -3985,6 +5014,11 @@ window
         "keyboard"
       );
 
+
+      /*
+        Show pad flash even if
+        camera isn't running.
+      */
 
       if (
         !isRunning
@@ -4027,14 +5061,19 @@ window
               drawPads(
                 performance.now()
               );
+
             }
 
           },
 
           160
+
         );
+
       }
+
     }
+
   );
 
 
